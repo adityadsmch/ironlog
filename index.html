@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Iron Log</title>
+<meta name="description" content="Gym workout tracker: log sets and reps, track volume, streaks and progress. Works offline.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Iron Log">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><button id="menu" class="menu" aria-label="Open settings and profile" aria-haspopup="dialog" aria-expanded="false"><span id="mav" aria-hidden="true">💪</span></button><div><h1>Iron Log</h1><p class="sub">Log your sets. Compare your volume against a benchmark.</p></div></div>
+  <div id="app"></div>
+</div>
+<div id="scrim" class="scrim"></div>
+<aside id="drawer" class="drawer" role="dialog" aria-modal="true" aria-label="Settings" aria-hidden="true"><div id="dbody"></div></aside>
+<noscript><p style="padding:24px">Iron Log needs JavaScript to run.</p></noscript>
+<script src="app.js" defer></script>
+</body>
+</html>
