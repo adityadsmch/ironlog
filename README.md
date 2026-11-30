@@ -61,3 +61,10 @@ To force everyone onto a fresh copy, change `CACHE="iron-log-v1"` in `sw.js` to 
 
 The Claude-hosted version could also back up to your Claude account. A standalone site has no
 account system, so that is replaced by backup files. Everything else is the same.
+
+## Native iPhone & Mac app
+
+`IronLog-iOS/` contains an Xcode project that packages Iron Log as a native SwiftUI app for
+iPhone and Mac (Mac Catalyst), with Face ID / Touch ID lock, native share sheet and haptics.
+Open `IronLog-iOS/IronLog.xcodeproj` in Xcode and press ⌘R. See `IronLog-iOS/README.md` for details.
+The web files the app bundles live in `IronLog-iOS/IronLog/Web/`.

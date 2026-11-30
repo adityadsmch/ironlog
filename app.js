@@ -62,7 +62,7 @@ function load(){try{const v=localStorage.getItem("ironlog");if(v)return JSON.par
 function persist(){try{localStorage.setItem("ironlog",JSON.stringify(S))}catch(e){}}
 function norm(o){
   o.sets=o.sets||[];o.tp=o.tp||JSON.parse(JSON.stringify(DEF));o.cg=o.cg||{};o.bm=o.bm||{};
-  o.mf=o.mf||"All";o.eq=o.eq||"All";o.pt=o.pt||"All";o.pr=o.pr||"w";o.pg=o.pg||"All";o.tab=(o.tab&&o.tab!=="set")?o.tab:"log";o.sel=o.sel||"";
+  o.mf=o.mf||"All";o.eq=o.eq||"All";o.pt=o.pt||"All";o.pr=o.pr||"w";o.pg=o.pg||"All";o.ps=["recent","up","down","az"].includes(o.ps)?o.ps:"recent";o.tab=(o.tab&&o.tab!=="set")?o.tab:"log";o.sel=o.sel||"";
   o.nav=o.nav||"home";o.cur=o.cur||o.tpl||Object.keys(o.tp)[0]||"";
   o.prof=Object.assign({icon:"💪",name:"",age:"",gender:"",height:"",weight:""},o.prof||{});
   o.meas=o.meas||[];
@@ -260,28 +260,35 @@ function streakBox(){
   return `<div class="streak" role="group" aria-label="Workout streak" title="One rest day between workouts keeps the streak going.">${mascot(n>0)}<div class="sk"><div><span class="num">${n}</span> <b>day streak</b></div><p>${m}</p><div class="wk">${dots}</div></div></div>`;
 }
 
-function progCards(){
-  const list=S.pt!=="All"&&S.tp[S.pt]?S.tp[S.pt]:exAll();
-  const cards=list.map(e=>{
-    const ses=sessions(e);
-    if(!ses.length)return `<div class="card"><h2>${e}</h2><p class="empty">Log a set to start tracking this exercise.</p></div>`;
-    const cfg=S.bm[e]||{t:"base"},latest=ses[ses.length-1];
-    let bm,lab;
-    if(cfg.t==="target"){bm=+cfg.v||0;lab="target"}
-    else if(cfg.t==="best"){const p=ses.slice(0,-1);bm=p.length?Math.max(...p.map(x=>x.vol)):latest.vol;lab="best previous session"}
-    else{bm=ses[0].vol;lab="baseline (first session)"}
-    const shown=ses.slice(-8);
-    const scale=Math.max(...shown.map(x=>x.vol),bm)*1.1||1;
-    const delta=bm?(latest.vol-bm)/bm*100:0;
-    const up=delta>=0;
-    const e1=Math.max(...latest.sets.map(s=>s.w*(1+s.r/30)));
-    const bars=shown.map(x=>`<div class="bar${x.vol>=bm?" ok":""}"><i style="height:${x.vol/scale*100}%"></i></div>`).join("");
-    const lbls=shown.map(x=>`<span>${dl(x.d)}<br>${fmt(x.vol)}</span>`).join("");
-    const line=bm?`<div class="bm" style="bottom:${bm/scale*100}%"></div>`:"";
-    const sel=t=>cfg.t===t?" selected":"";
-    return `<div class="card">
-      <div class="head"><h2>${e}</h2>${bm?`<span class="delta ${up?"up":"down"}">${up?"Above":"Below"} benchmark: ${up?"+":""}${delta.toFixed(1)}%</span>`:`<span class="delta">Set a target to compare</span>`}</div>
-      <p class="meta">Latest session ${fmt(latest.vol)} kg vs ${lab} ${fmt(bm)} kg. Estimated 1RM ${fmt(e1)} kg.</p>
+/* per-exercise progress: a compact sortable list; tap a row to expand its full chart */
+let pOpen="";
+const PSORT={recent:"Recent",up:"Improving",down:"Needs work",az:"A–Z"};
+function pstat(e){
+  const ses=sessions(e);
+  if(!ses.length)return null;
+  const cfg=S.bm[e]||{t:"base"},latest=ses[ses.length-1];
+  let bm,lab;
+  if(cfg.t==="target"){bm=+cfg.v||0;lab="target"}
+  else if(cfg.t==="best"){const p=ses.slice(0,-1);bm=p.length?Math.max(...p.map(x=>x.vol)):latest.vol;lab="best previous session"}
+  else{bm=ses[0].vol;lab="baseline (first session)"}
+  return {e,ses,cfg,latest,bm,lab,delta:bm?(latest.vol-bm)/bm*100:0};
+}
+function spark(ses,cls){
+  const v=ses.slice(-8).map(x=>x.vol),w=72,h=28,mx=Math.max(...v),mn=Math.min(...v),r=mx-mn||1;
+  const pts=v.map((y,i)=>[v.length>1?i/(v.length-1)*(w-4)+2:w/2,h-3-(y-mn)/r*(h-6)]);
+  const last=pts[pts.length-1];
+  return `<svg class="spk ${cls}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${pts.length>1?`<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`:""}<circle cx="${last[0]}" cy="${last[1]}" r="3" fill="currentColor"/></svg>`;
+}
+function pDetail(st){
+  const {e,ses,cfg,latest,bm,lab}=st;
+  const shown=ses.slice(-8),scale=Math.max(...shown.map(x=>x.vol),bm)*1.1||1;
+  const e1=Math.max(...latest.sets.map(s=>s.w*(1+s.r/30)));
+  const bars=shown.map(x=>`<div class="bar${x.vol>=bm?" ok":""}"><i style="height:${x.vol/scale*100}%"></i></div>`).join("");
+  const lbls=shown.map(x=>`<span>${dl(x.d)}<br>${fmt(x.vol)}</span>`).join("");
+  const line=bm?`<div class="bm" style="bottom:${bm/scale*100}%"></div>`:"";
+  const sel=t=>cfg.t===t?" selected":"";
+  return `<div class="pdet">
+      <p class="meta">Latest session ${fmt(latest.vol)} kg vs ${lab} ${fmt(bm)} kg. Estimated 1RM ${fmt(e1)} kg. ${ses.length} session${ses.length>1?"s":""} logged.</p>
       <div class="chart" role="img" aria-label="Volume per session for ${e}, dashed line is the benchmark">${bars}${line}</div>
       <div class="lbls">${lbls}</div>
       <p class="key">Bars show kg volume per session. Green bars meet the benchmark. Dashed line is the benchmark.</p>
@@ -289,19 +296,46 @@ function progCards(){
         <label>Benchmark<select data-bm="${e}"><option value="base"${sel("base")}>Baseline (first session)</option><option value="best"${sel("best")}>Best previous session</option><option value="target"${sel("target")}>Target volume</option></select></label>
         ${cfg.t==="target"?`<label>Target (kg)<input type="number" inputmode="numeric" min="0" data-bmv="${e}" value="${cfg.v||""}"></label>`:""}
       </div></div>`;
+}
+function progCards(){
+  const list=S.pt!=="All"&&S.tp[S.pt]?S.tp[S.pt]:exAll();
+  const stats=[],none=[];
+  list.forEach(e=>{const st=pstat(e);st?stats.push(st):none.push(e)});
+  const srt=S.ps||"recent";
+  stats.sort(srt==="az"?(a,b)=>a.e.localeCompare(b.e)
+    :srt==="up"?(a,b)=>b.delta-a.delta
+    :srt==="down"?(a,b)=>a.delta-b.delta
+    :(a,b)=>a.latest.d<b.latest.d?1:a.latest.d>b.latest.d?-1:a.e.localeCompare(b.e));
+  const above=stats.filter(st=>st.bm&&st.delta>=0).length,below=stats.filter(st=>st.bm&&st.delta<0).length;
+  const rows=stats.map(st=>{
+    const {e,latest,bm,delta}=st,open=pOpen===e,cls=!bm?"":delta>=0?"up":"down";
+    const badge=bm?`<span class="pd ${cls}">${delta>=0?"+":""}${delta.toFixed(0)}%</span>`:`<span class="pd">–</span>`;
+    return `<div class="pitem${open?" open":""}"><button class="prow" data-a="pex" data-v="${e}" aria-expanded="${open}">
+      <span class="pn"><b>${e}</b><span class="v">${dl(latest.d)} · ${fmt(latest.vol)} kg</span></span>
+      ${spark(st.ses,cls)}${badge}<span class="chev" aria-hidden="true">›</span></button>${open?pDetail(st):""}</div>`;
   }).join("");
   const pts=["All",...Object.keys(S.tp)].map(t=>`<button class="chip" data-a="ptpl" data-v="${t}" aria-pressed="${t===S.pt}">${t}</button>`).join("");
-  return `<div class="tpls" role="group" aria-label="Workout">${pts}</div>`+cards;
+  const sorts=Object.keys(PSORT).map(k=>`<button class="chip sm" data-a="psort" data-v="${k}" aria-pressed="${k===srt}">${PSORT[k]}</button>`).join("");
+  const sum=stats.length?`<p class="meta psum"><span class="up">${above} above</span> · <span class="down">${below} below</span> benchmark${none.length?` · ${none.length} not logged`:""}</p>`:"";
+  const rest=none.length?`<details class="pnone"><summary>Not logged yet (${none.length})</summary><p class="v">${none.join(", ")}</p></details>`:"";
+  return `<div class="tpls" role="group" aria-label="Workout">${pts}</div>
+  <div class="card plist"><div class="head"><h2>Exercises</h2></div>${sum}
+  <div class="tpls psort" role="group" aria-label="Sort exercises">${sorts}</div>
+  ${rows||`<p class="empty">Log a set to start tracking your exercises.</p>`}${rest}
+  ${stats.length?`<p class="key">Tap an exercise to see its chart and benchmark.</p>`:""}</div>`;
 }
 
 function progView(){return volView()+progCards()}
 
 const ICONS=["💪","🏋️","🔥","🦾","🏃","🧘","⚡","🐯"];
 const MEAS=[["neck","Neck"],["shoulders","Shoulders"],["chest","Chest"],["waist","Waist"],["hips","Hips"],["armR","Arm (R)"],["armL","Arm (L)"],["thighR","Thigh (R)"],["thighL","Thigh (L)"],["calfR","Calf (R)"],["calfL","Calf (L)"]];
+/* native iOS shell: window.webkit.messageHandlers.ironlog is injected by the Swift app (Face ID, share sheet, haptics) */
+const NATIVE=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.ironlog);
+const nat=(cmd,arg)=>window.webkit.messageHandlers.ironlog.postMessage({cmd:cmd,arg:arg||""});
 let rc=null,rsOpen=false,drawerOpen=false,locked=false,toastT=0,bt=0,ac=null,hx=null;
 try{locked=!!localStorage.getItem("ironlog-pk")}catch(e){}
 const pkOn=()=>{try{return !!localStorage.getItem("ironlog-pk")}catch(e){return false}};
-const pkOk=()=>!!(window.PublicKeyCredential&&navigator.credentials);
+const pkOk=()=>NATIVE||!!(window.PublicKeyCredential&&navigator.credentials);
 const stamp=t=>new Date(t).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
 function blank(tab){return {sets:[],tp:JSON.parse(JSON.stringify(DEF)),cg:{},nav:"home",cur:"Push A",sel:"",mf:"All",eq:"All",pt:"All",bm:{},tab:tab||"log"}}
 
@@ -315,7 +349,8 @@ function tick(f){
   const st=S.set||{};
   if(st.haptic){
     try{
-      if(navigator.vibrate)navigator.vibrate(f>900?[12,40,12]:12);
+      if(NATIVE)nat("haptic",f>900?"medium":"light").catch(()=>{});
+      else if(navigator.vibrate)navigator.vibrate(f>900?[12,40,12]:12);
       else{
         if(!hx){hx=document.createElement("label");hx.setAttribute("aria-hidden","true");hx.style.cssText="position:fixed;left:-99px;top:0;opacity:0;pointer-events:none";hx.innerHTML='<input type="checkbox" switch tabindex="-1">';document.body.appendChild(hx)}
         hx.click();
@@ -335,9 +370,11 @@ function tick(f){
 
 /* backup: export / import a JSON file (share sheet on iPhone) */
 let stored=null;
-if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().then(v=>{stored=v;if(drawerOpen)render()}).catch(()=>{})}
+if(NATIVE)stored=true;
+else if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().then(v=>{stored=v;if(drawerOpen)render()}).catch(()=>{})}
 async function exportBackup(){
   const json=JSON.stringify(S,null,1),name="iron-log-backup-"+today+".json";
+  if(NATIVE){const r=await nat("share",JSON.stringify({name:name,json:json}));if(r==="shared"){S.set.lastBk=Date.now();persist()}return r}
   try{
     const f=new File([json],name,{type:"application/json"});
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Iron Log backup"});S.set.lastBk=Date.now();persist();return "shared"}
@@ -355,19 +392,21 @@ const b2s=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
 const s2b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
 async function pkCreate(){
+  if(NATIVE){await nat("auth","Turn on the Face ID lock for Iron Log");localStorage.setItem("ironlog-pk","native");return}
   const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:"Iron Log"},user:{id:rnd(16),name:"iron-log",displayName:S.prof.name||"Iron Log"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"preferred"},timeout:60000}});
   localStorage.setItem("ironlog-pk",b2s(c.rawId));
 }
 async function pkAsk(){
+  if(NATIVE){await nat("auth","Unlock Iron Log");return}
   await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:"public-key",id:s2b(localStorage.getItem("ironlog-pk")),transports:["internal"]}],userVerification:"required",timeout:60000}});
 }
 function lockView(){
-  return `<div class="lock">${mascot(0,72)}<h1>Iron Log</h1><p class="sub">Locked. Use your passkey to continue.</p><button class="primary" data-a="unlock">Unlock with passkey</button><button class="link" data-a="erase">${cd==="erase"?"Tap again to erase all data and remove the lock":"Can’t unlock? Erase data"}</button></div>`;
+  return `<div class="lock">${mascot(0,72)}<h1>Iron Log</h1><p class="sub">Locked. Use ${NATIVE?"Face ID":"your passkey"} to continue.</p><button class="primary" data-a="unlock">Unlock with ${NATIVE?"Face ID":"passkey"}</button><button class="link" data-a="erase">${cd==="erase"?"Tap again to erase all data and remove the lock":"Can’t unlock? Erase data"}</button></div>`;
 }
 
 function setView(){
   const p=S.prof,st=S.set;
-  const standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+  const standalone=NATIVE||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
   const sw=(k,l,sub)=>`<div class="srow"><div><b>${l}</b>${sub?`<br><span class="v">${sub}</span>`:""}</div><button class="sw" role="switch" aria-checked="${!!st[k]}" aria-label="${l}" data-a="sw" data-v="${k}"><i></i></button></div>`;
   const gOpts=["","Male","Female","Non-binary","Prefer not to say"].map(g=>`<option value="${g}"${p.gender===g?" selected":""}>${g||"Select"}</option>`).join("");
   const icons=ICONS.map(i=>`<button class="ico" data-a="icon" data-v="${i}" aria-pressed="${i===p.icon}" aria-label="Icon ${i}">${i}</button>`).join("");
@@ -394,7 +433,7 @@ function setView(){
     <p class="key">${st.lastBk?"Last backup file: "+stamp(st.lastBk)+".":"No backup file yet."}${stored===true?" Storage is protected from automatic clearing.":stored===false?" Export a backup now and then, since the browser can clear stored data.":""}</p></div>
   ${standalone?"":`<div class="card"><h2>Install</h2><p class="meta">In Safari, tap Share, then Add to Home Screen, to use Iron Log like a normal app, even offline.</p></div>`}
   <div class="card"><h2>Feedback</h2>${sw("haptic","Haptics","A small tap when you press buttons and tabs.")}${sw("sound","Click sounds","A soft click. Silent mode mutes it on iPhone.")}</div>
-  <div class="card"><h2>Security</h2><div class="srow"><div><b>Passkey lock</b><br><span class="v">Ask for Face ID, Touch ID or your device passcode when the app opens. Works on this device only.</span></div><button class="sw" role="switch" aria-checked="${pkOn()}" aria-label="Passkey lock" data-a="${pkOn()?"pkoff":"pkon"}"><i></i></button></div>${pkOk()?"":`<p class="key">Passkeys aren’t supported in this browser view.</p>`}</div>
+  <div class="card"><h2>Security</h2><div class="srow"><div><b>${NATIVE?"Face ID lock":"Passkey lock"}</b><br><span class="v">Ask for Face ID, Touch ID or your device passcode when the app opens. Works on this device only.</span></div><button class="sw" role="switch" aria-checked="${pkOn()}" aria-label="Passkey lock" data-a="${pkOn()?"pkoff":"pkon"}"><i></i></button></div>${pkOk()?"":`<p class="key">Passkeys aren’t supported in this browser view.</p>`}</div>
   <div class="card"><h2>Data</h2>
     <div class="srow"><div><b>Load sample data</b><br><span class="v">Replaces your data with the demo split and two weeks of sessions.</span></div><button class="link blue" data-a="sample">${cd==="sample"?"Tap to confirm":"Load"}</button></div>
     <div class="srow"><div><b>Reset all data</b><br><span class="v">Deletes workouts, measurements and profile on this device.</span></div><button class="link" data-a="rs">${rsOpen?"Cancel":"Reset"}</button></div>
@@ -475,6 +514,8 @@ const onClick=ev=>{
   }
   else if(a==="del")S.sets.splice(+v,1);
   else if(a==="ptpl")S.pt=v;
+  else if(a==="pex")pOpen=pOpen===v?"":v;
+  else if(a==="psort")S.ps=v;
   else if(a==="day")selD=v;
   else if(a==="cm"){
     if(v==="0"){const d=new Date();cal={y:d.getFullYear(),m:d.getMonth()};selD=today}
@@ -565,4 +606,4 @@ app.addEventListener("change",onChange);dbody.addEventListener("change",onChange
 
 render();
 
-if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
+if(!NATIVE&&"serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
