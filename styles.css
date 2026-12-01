@@ -369,3 +369,10 @@ div.opt.dim,div.opt.dim>span:last-child{color:var(--mut)}
 :root[data-theme="dark"] .sbtn.lit{color:var(--stk)}
 .cel .sknum,.cel .sklbl{color:#E0A800}
 :root[data-theme="dark"] .cel .sknum,:root[data-theme="dark"] .cel .sklbl{color:var(--stk)}
+
+/* Streak flame icon: bright red (rest of the streak UI stays yellow) */
+:root{--flame:#FF1A2E;--flameGlow:rgba(255,26,46,.5)}
+:root[data-theme="dark"]{--flame:#FF2D41;--flameGlow:rgba(255,45,65,.6)}
+.fico.on{color:var(--flame);filter:drop-shadow(0 6px 14px var(--flameGlow))}
+.skflame .fico.on{filter:drop-shadow(0 10px 22px var(--flameGlow))}
+.sbtn .fico.on{filter:drop-shadow(0 2px 6px var(--flameGlow))}

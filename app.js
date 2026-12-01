@@ -26,14 +26,6 @@ const DEF={
   "Pull B":["Deadlift","Chest-Supported Row","One-Arm Dumbbell Row","Lat Pulldown","Preacher Curl","Reverse Curl","Wrist Roller"],
   "Legs B":["Romanian Deadlift","Walking Lunge","Leg Curl","Hip Thrust","Seated Calf Raise","Cable Crunch"]
 };
-const PLAN={
-  "Push A":{"Bench Press":"4×6–8","Incline DB Press":"3×8–10","Chest Dip":"3×8–12","Lateral Raise":"4×12–15","Triceps Pushdown":"3×10–12","Overhead Triceps Extension":"3×10–12"},
-  "Pull A":{"Pull-Up":"4×6–10 (or Lat Pulldown)","Barbell Row":"4×6–8","Seated Cable Row":"3×8–12","Face Pull":"3×12–15","Incline Dumbbell Curl":"3×10–12","Hammer Curl":"3×10–12","Wrist Curl":"3×15–20"},
-  "Legs A":{"Squat":"4×6–8","Leg Press":"3×10–12","Bulgarian Split Squat":"3×8–10","Leg Extension":"3×12–15","Calf Raise":"4×12–15","Hanging Leg Raise":"3×12–15"},
-  "Push B":{"Overhead Press":"4×6–8","Incline Bench Press":"3×8–10","Machine Chest Press":"3×10–12","Lateral Raise":"4×12–15","Rear Delt Fly":"3×12–15","Skull Crusher":"3×8–12","Rope Pushdown":"3×10–12"},
-  "Pull B":{"Deadlift":"3×5–6 (or Rack Pull)","Chest-Supported Row":"4×8–10","One-Arm Dumbbell Row":"3×8–10","Lat Pulldown":"3×10–12","Preacher Curl":"3×10–12","Reverse Curl":"3×12–15","Wrist Roller":"3 sets"},
-  "Legs B":{"Romanian Deadlift":"4×6–8","Walking Lunge":"3×10 each leg","Leg Curl":"3×10–12","Hip Thrust":"3×8–12","Seated Calf Raise":"4×12–15","Cable Crunch":"3×12–15"}
-};
 const $=s=>document.querySelector(s);
 const fmt=n=>Math.round(n).toLocaleString("en-US");
 const dl=d=>new Date(d+"T00:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
@@ -134,7 +126,7 @@ function tplView(){
   const rows=ex.map(x=>{
     if(edit)return `<div class="mrow"><input class="rn" data-ren="${x}" value="${x}" maxlength="40" aria-label="Rename ${x}"><button class="link" data-a="dx" data-v="${x}">${cd===x?"Confirm delete":"Delete"}</button></div>`;
     const td=vol(ts.filter(s=>s.e===x)),last=sessions(x).filter(z=>z.d!==today).pop(),nd=ts.filter(s=>s.e===x).length;
-    return `<button class="exrow${nd?" done":""}" data-a="open" data-v="${x}"><span class="ck" aria-hidden="true">${nd?"✓":""}</span><span class="exn"><b>${x}</b>${tagc(x)}${PLAN[t]&&PLAN[t][x]?`<br><span class="v">Target ${PLAN[t][x]}</span>`:""}</span><span class="v">${td?nd+" set"+(nd>1?"s":"")+" · "+fmt(td)+" kg":last?fmt(last.vol)+" kg last":"No sets yet"} ›</span></button>`;
+    return `<button class="exrow${nd?" done":""}" data-a="open" data-v="${x}"><span class="ck" aria-hidden="true">${nd?"✓":""}</span><span class="exn"><b>${x}</b>${tagc(x)}</span><span class="v">${td?nd+" set"+(nd>1?"s":"")+" · "+fmt(td)+" kg":last?fmt(last.vol)+" kg last":"No sets yet"} ›</span></button>`;
   }).join("")||`<p class="empty">No exercises yet. Add some below.</p>`;
   const chips=["All",...Object.keys(LIB),"Other"].map(g=>`<button class="chip" data-a="mf" data-v="${g}" aria-pressed="${g===S.mf}">${g}</button>`).join("");
   const eqs=["All",...Object.keys(EQN)].map(q=>`<button class="chip" data-a="eq" data-v="${q}" aria-pressed="${q===S.eq}">${q==="All"?"Any equipment":EQN[q]}</button>`).join("");
@@ -155,7 +147,6 @@ function exView(){
   const rows=ts.map((s,n)=>`<div class="set"><b>Set ${n+1}: ${s.r} × ${s.w} kg${(pm[s.i]||[]).map(f=>`<span class="pr">${f}</span>`).join("")}</b><span class="v">${fmt(s.w*s.r)} kg</span><button class="link" data-a="del" data-v="${s.i}" aria-label="Remove set ${n+1}">Remove</button></div>`).join("");
   return `<div class="head"><button class="link blue" data-a="nav" data-v="tpl">‹ ${S.cur}</button></div>
   <h2 class="title">${e}${tagc(e)}</h2>
-  ${PLAN[S.cur]&&PLAN[S.cur][e]?`<p class="meta">Target: ${PLAN[S.cur][e]}</p>`:""}
   <p class="last">${inf.txt}</p>
   <div class="steps">
     <div class="stp"><span class="stl">Weight (kg)</span><div class="stc"><button class="sb" data-a="stp" data-v="w:-2.5" aria-label="Weight minus 2.5">−</button><input id="w" type="number" inputmode="decimal" min="0" step="0.5" value="${inf.w}" aria-label="Weight in kg"><button class="sb" data-a="stp" data-v="w:2.5" aria-label="Weight plus 2.5">+</button></div></div>
@@ -741,4 +732,9 @@ render=function(){_render();if(celebrate&&!locked){celebrate=false;setTimeout(()
 
 render();
 
-if(!NATIVE&&"serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
+if(!NATIVE&&"serviceWorker" in navigator){
+  /* when an updated service worker takes over, reload once so the new version shows immediately */
+  const hadSW=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadSW&&!reloaded){reloaded=true;location.reload()}});
+  window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{})});
+}
