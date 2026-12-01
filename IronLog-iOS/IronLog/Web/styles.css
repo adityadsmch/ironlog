@@ -409,3 +409,117 @@ div.opt.dim,div.opt.dim>span:last-child{color:var(--mut)}
 .tday[aria-pressed="true"]{background:var(--stk);color:var(--stkT)}
 .tday:active{opacity:.6}
 @media (prefers-reduced-motion:reduce){.sbtn.risk{animation:none}}
+
+/* Ranks & achievements */
+.top .hello{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.rchip{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 8px;border:0;border-radius:999px;font:600 11.5px var(--f);color:var(--rc);background:color-mix(in srgb,var(--rc) 14%,var(--card));box-shadow:0 0 0 1px color-mix(in srgb,var(--rc) 35%,transparent) inset;cursor:pointer;white-space:nowrap}
+.rchip:active{opacity:.6}
+.rbadge{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--rc) 35%,#fff),var(--rc));box-shadow:0 6px 18px color-mix(in srgb,var(--rc) 45%,transparent),0 0 0 3px color-mix(in srgb,var(--rc) 25%,transparent)}
+.rhero .rbadge{margin:4px auto 6px}
+.rname{font:800 30px/1.1 var(--f);letter-spacing:-.4px;color:var(--ink);margin-top:6px}
+.rhero .sklbl{color:var(--mut)}
+.rhero .rbar{width:100%;margin-top:12px}
+.rhero .rbar i{background:linear-gradient(90deg,color-mix(in srgb,var(--rc) 60%,#fff),var(--rc));box-shadow:0 0 12px color-mix(in srgb,var(--rc) 55%,transparent)}
+.rladder{display:flex;justify-content:space-between;gap:4px;margin-top:10px}
+.rstep{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;opacity:.4;filter:grayscale(1)}
+.rstep.past{opacity:.85;filter:none}
+.rstep.cur{opacity:1;filter:none}
+.rstep b{font-size:12px}
+.rstep span{font-size:10px;color:var(--mut)}
+.rstep.cur b{color:var(--rc)}
+.agrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.acard{display:flex;gap:8px;padding:10px;border-radius:16px;background:var(--bg);opacity:.75}
+.acard.got{opacity:1}
+.aic{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;background:var(--fill);filter:grayscale(1)}
+.acard.got .aic,.urow .aic{filter:none;background:color-mix(in srgb,var(--stk) 25%,var(--fill))}
+.atx{min-width:0;display:flex;flex-direction:column;gap:2px}
+.atx b{font-size:13.5px;line-height:1.2}
+.atx small{font-size:11px;color:var(--mut);line-height:1.25}
+.stars{color:var(--stk);font-size:12px;letter-spacing:1px;white-space:nowrap}
+.abar{display:block;height:5px;border-radius:3px;background:var(--fill);overflow:hidden;margin:3px 0 1px}
+.abar i{display:block;height:100%;background:var(--stk);border-radius:3px}
+.amax{color:var(--good)!important;font-weight:600}
+.xrow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:.5px solid var(--line);font-size:14px}
+.xrow:first-of-type{border-top:0;margin-top:4px}
+.xrow small{display:block;font-size:11px;color:var(--mut)}
+.achlink{display:flex;justify-content:space-between;align-items:center;width:100%;margin:6px 0 4px;padding:14px 16px;border:0;border-radius:16px;background:var(--card);color:var(--ink);font:600 15px var(--f);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.achlink span{color:var(--mut);font-size:20px}
+/* unlock celebration */
+.unl{background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 22%,var(--bg)) 0%,var(--bg) 55%)!important}
+.unl .rbadge{animation:skpop .7s cubic-bezier(.2,1.4,.4,1) both}
+.urow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:.5px solid var(--line)}
+.urow:first-child{border-top:0}
+.urow>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column}
+.urow small{font-size:12px;color:var(--mut)}
+.skmore{display:block;width:100%;margin-top:8px;padding:10px;text-align:center;font-size:16px}
+.unl .primary{background:var(--rc);color:#fff}
+@media (prefers-reduced-motion:reduce){.unl .rbadge{animation:none}}
+
+/* Rank theme v2: metallic shield emblems */
+.rbadge{background:none!important;border-radius:0;box-shadow:none;filter:drop-shadow(0 6px 12px color-mix(in srgb,var(--rc) 40%,transparent))}
+.rbadge svg{display:block;overflow:visible}
+.rbadge .es{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:.95}
+.rbadge .ef{fill:#fff;opacity:.95}
+.rbadge .eg{fill:none;stroke:var(--rc);stroke-width:1.4;stroke-linejoin:round;opacity:.6}
+.rchip{gap:4px;padding:0 8px 0 5px}
+.rchip .rbadge{filter:none}
+.rhero .rbadge{margin:4px auto 2px}
+.rladder{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px}
+.rstep{filter:grayscale(.55) opacity(.6)}
+.rstep.past{filter:none;opacity:.8}
+.rstep.cur{filter:none;opacity:1}
+.rstep.cur .rbadge{transform:scale(1.15)}
+.rhero{background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 12%,var(--card)),var(--card) 70%)}
+/* achievement medals: ring colour follows stars earned */
+.aic{box-shadow:0 0 0 2.5px var(--line) inset}
+.aic.m1{box-shadow:0 0 0 2.5px #B07D3F inset;background:color-mix(in srgb,#B07D3F 18%,var(--card))!important}
+.aic.m2{box-shadow:0 0 0 2.5px #A9B4C0 inset;background:color-mix(in srgb,#A9B4C0 22%,var(--card))!important}
+.aic.m3{box-shadow:0 0 0 2.5px #E6B422 inset;background:color-mix(in srgb,#F2C230 20%,var(--card))!important}
+.aic.m4{box-shadow:0 0 0 2.5px #5FC9C0 inset,0 0 10px rgba(95,201,192,.5);background:color-mix(in srgb,#8FD9D2 25%,var(--card))!important}
+
+/* League ladder: rising podiums on a dark showcase panel */
+.rbadge{filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.lpanel{background:#24272C;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.lpanel .skrow b{color:#fff}
+.lpanel .skrow span{color:#9AA3AD}
+.league{margin-top:8px}
+.lrow{display:flex;align-items:flex-end;gap:6px;overflow-x:auto;padding:14px 2px 4px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.lrow::-webkit-scrollbar{display:none}
+.lcol{flex:0 0 76px;display:flex;flex-direction:column;align-items:center;scroll-snap-align:center}
+.lcol .rbadge{margin-bottom:-10px;position:relative;z-index:1}
+.lpil{width:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:2px;padding:16px 4px 8px;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,#3A3F46,#2B2F35);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.lpil b{font:800 13px/1.1 var(--f);letter-spacing:.2px;color:#fff;text-shadow:0 1px 0 #000}
+.lpil span{font:700 11px var(--f);color:#FFD54A;text-shadow:0 1px 0 #000}
+.lpil em{margin-top:4px;font:800 11px var(--f);font-style:normal;color:#24272C;background:var(--rc);border-radius:6px;padding:1px 7px}
+.lcol.cur .lpil{background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 55%,#3A3F46),#2B2F35);box-shadow:inset 0 0 0 2px var(--rc),0 0 16px color-mix(in srgb,var(--rc) 45%,transparent)}
+.lcol.lk .rbadge{filter:grayscale(.85) brightness(.75) drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.lcol.lk .lpil b{color:#B8C0C8}
+.ldiv{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid #3A3F46}
+.ldiv b{font:800 14px var(--f);color:#fff;margin-right:4px}
+.ldiv span{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 12px var(--f);color:#9AA3AD;background:#1A1C20;box-shadow:inset 0 0 0 1px #3A3F46}
+.ldiv span.on{color:#24272C;background:#FFD54A;box-shadow:0 0 10px rgba(255,213,74,.5)}
+.rhero .rbadge{filter:drop-shadow(0 8px 16px color-mix(in srgb,var(--rc) 50%,transparent))}
+
+/* League ladder v3: game-style pillars and outlined labels */
+.lpanel{background:radial-gradient(ellipse at 50% 0%,#3A3F47,#1C1F24 75%)}
+.lpil{background:linear-gradient(180deg,#4A5059 0%,#363B43 18%,#2A2E34 100%);border-radius:8px 8px 3px 3px;box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 -6px 12px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.4)}
+.lpil b{font:900 14px/1.05 "Arial Black","Helvetica Neue",var(--f);letter-spacing:.3px;color:#fff;-webkit-text-stroke:3px #111;paint-order:stroke fill;text-shadow:0 2px 0 #000}
+.lpil span{font:900 12px "Arial Black","Helvetica Neue",var(--f);color:#FFD54A;-webkit-text-stroke:2.5px #111;paint-order:stroke fill;text-shadow:0 2px 0 #000}
+.lpil em{font:900 11px "Arial Black",var(--f);color:#1A1A1A;background:linear-gradient(180deg,#FFE680,#F2B705);box-shadow:0 2px 0 #7A5200;border-radius:6px}
+.ldiv b{font:900 15px "Arial Black",var(--f);-webkit-text-stroke:3px #111;paint-order:stroke fill;text-shadow:0 2px 0 #000}
+.ldiv span{font:900 12px "Arial Black",var(--f);background:radial-gradient(circle at 40% 35%,#3A3F46,#121417);box-shadow:inset 0 0 0 2px #000,0 2px 0 #000}
+.ldiv span.on{background:radial-gradient(circle at 40% 35%,#FFF0A0,#F2B705);color:#2A1A00;box-shadow:inset 0 0 0 2px #7A5200,0 0 12px rgba(255,213,74,.6)}
+.rbadge{filter:drop-shadow(0 5px 6px rgba(0,0,0,.45))}
+.rbadge svg{overflow:visible}
+
+/* Progress: exercise search */
+.psearch{display:flex;align-items:center;gap:8px;margin:10px 0 8px;padding:0 10px 0 12px;height:44px;border-radius:12px;background:var(--fill);color:var(--mut)}
+.psearch input{flex:1;min-width:0;height:100%;border:0;background:none;font:400 16px var(--f);color:var(--ink);outline:none;-webkit-appearance:none;appearance:none}
+.psearch input::-webkit-search-cancel-button{display:none}
+.psearch:focus-within{box-shadow:0 0 0 2px var(--acc)}
+.psx{flex:0 0 auto;width:24px;height:24px;border:0;border-radius:50%;background:var(--mut);color:var(--card);font:700 15px/1 var(--f);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.prow mark{background:color-mix(in srgb,var(--stk) 45%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+/* Progress: muscle group / equipment filter rows */
+.pfil{margin:0 -2px 2px;padding-bottom:4px}
+.pfil .chip.sm{flex:0 0 auto}
+.pclr{font-size:14px;padding:0;min-height:0}

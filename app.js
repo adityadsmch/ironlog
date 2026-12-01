@@ -54,7 +54,7 @@ function load(){try{const v=localStorage.getItem("ironlog");if(v)return JSON.par
 function persist(){try{localStorage.setItem("ironlog",JSON.stringify(S))}catch(e){}}
 function norm(o){
   o.sets=o.sets||[];o.tp=o.tp||JSON.parse(JSON.stringify(DEF));o.cg=o.cg||{};o.bm=o.bm||{};
-  o.mf=o.mf||"All";o.eq=o.eq||"All";o.pt=o.pt||"All";o.pr=o.pr||"w";o.pg=o.pg||"All";o.ps=["recent","up","down","az"].includes(o.ps)?o.ps:"recent";o.tab=["log","hist","prog"].includes(o.tab)?o.tab:"log";o.sel=o.sel||"";
+  o.mf=o.mf||"All";o.eq=o.eq||"All";o.pt=o.pt||"All";o.pr=o.pr||"w";o.pg=o.pg||"All";o.ps=["recent","up","down","az"].includes(o.ps)?o.ps:"recent";o.pmf=o.pmf||"All";o.peq=o.peq||"All";o.tab=["log","hist","prog"].includes(o.tab)?o.tab:"log";o.sel=o.sel||"";
   o.nav=o.nav||"home";o.cur=o.cur||o.tpl||Object.keys(o.tp)[0]||"";
   o.prof=Object.assign({icon:"💪",name:"",age:"",gender:"",height:"",weight:""},o.prof||{});
   o.meas=o.meas||[];
@@ -225,7 +225,7 @@ function volView(){
   <p class="key">The green bar is the current ${u}.</p></div>
   <div class="card"><div class="head"><h2>By muscle group</h2></div>
   <button class="grow" data-a="pg" data-v="All" aria-pressed="${S.pg==="All"}"><span>All muscles</span><span class="gb"><i style="width:100%"></i></span><span class="v">${fmt(all)} kg</span></button>${rows}
-  <p class="key">Tap a group to chart it.</p></div><div class="lbl">Per exercise</div>`;
+  <p class="key">Tap a group to chart it.</p></div><div class="lbl">Workout split</div>`;
 }
 
 function mascot(n,sz){
@@ -246,29 +246,30 @@ const DNAME=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sund
 function streakData(){
   const have=new Set(S.sets.map(s=>s.d)),ds=[...have].sort(),days=new Set(trainDays());
   const frozen=new Set(),missed=new Set(),used={};
-  let n=0,best=0,cur=[],lastFrz="",lastBrk="";
+  let n=0,best=0,cur=[],lastFrz="",lastBrk="",hadReset=false,comebacks=0;
   if(ds.length){
     const end=new Date(today+"T00:00:00");
     for(const x=new Date(ds[0]+"T00:00:00");x<=end;x.setDate(x.getDate()+1)){
       const k=ymd(x);
-      if(have.has(k)){n++;cur.push(k);if(n>best)best=n;continue}
+      if(have.has(k)){n++;cur.push(k);if(n>best)best=n;if(n===7&&hadReset)comebacks++;continue}
       if(k===today||!days.has(wdi(k))||!n)continue;
       const w=wkKey(k);
       if(!used[w]){used[w]=k;frozen.add(k);lastFrz=k}
-      else{missed.add(k);lastBrk=k;n=0;cur=[]}
+      else{missed.add(k);lastBrk=k;n=0;cur=[];hadReset=true}
     }
   }
   const done=have.has(today),due=days.has(wdi(today))&&!done,freezeLeft=used[wkKey(today)]?0:1;
   const gap=ds.length?Math.round((new Date(today+"T00:00:00")-new Date(ds[ds.length-1]+"T00:00:00"))/864e5):99;
   return {n,best,done,have,chain:new Set(cur),frozen,missed,days,due,freezeLeft,
-    frozenNow:!freezeLeft&&n>0,risk:due&&!freezeLeft&&n>0,lastFrz,lastBrk,gap};
+    frozenNow:!freezeLeft&&n>0,risk:due&&!freezeLeft&&n>0,lastFrz,lastBrk,gap,comebacks};
 }
 const MILES=[3,7,14,30,60,100,180,365];
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const avatarHTML=()=>S.prof.photo?`<img src="${S.prof.photo}" alt="">`:esc(S.prof.icon);
 function paintTop(){
   const nm=S.prof.name;
-  topTxt.innerHTML=nm?`<span class="hello">Hello</span><h1>${esc(nm)}!</h1>`:`<span class="hello">Welcome to</span><h1>Iron Log</h1>`;
+  const P=progressData(),chip=`<button class="rchip" data-rank style="--rc:${P.rank.c}" aria-label="Rank ${P.label}, ${fmt(P.xp)} XP. Show achievements">${rankBadge(P.rank,16)}${P.label}</button>`;
+  topTxt.innerHTML=nm?`<span class="hello">Hello ${chip}</span><h1>${esc(nm)}!</h1>`:`<span class="hello">Welcome to ${chip}</span><h1>Iron Log</h1>`;
   mav.innerHTML=avatarHTML();
 }
 /* daily volume goal: your own setting, else the typical recent workout, rounded up to 500 kg */
@@ -280,6 +281,175 @@ function dailyGoal(){
 }
 const flameIco=(on,sz)=>`<svg class="fico${on?" on":""}" viewBox="0 0 64 64" width="${sz}" height="${sz}" aria-hidden="true"><path d="M32 4c2 8 8 12 13 18 5 6 8 12 8 19a21 21 0 0 1-42 0c0-9 5-16 10-20 0 5 2 8 5 9-1-10 2-19 6-26z" fill="currentColor"/><path d="M32 33c3 5 9 8 9 15a9 9 0 0 1-18 0c0-4 2-7 4-9 0 2 1 4 3 4-1-4 0-7 2-10z" fill="#fff"/></svg>`;
 const ckIco='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="var(--stkT)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/* ---------- Ranks & achievements ----------
+   XP: +10 per workout day, +1 per set, +15 per PR, +25 per perfect week (every training day done),
+   plus streak bonuses (best streak 7: +50, 30: +200, 100: +500). Everything is computed from history. */
+const RANKS=[
+  {n:"Copper",  x:0,     c:"#D9773F",g:["#FFC9A0","#D9773F","#8A3A14"],f:{shape:"medal", wpn:"sword1"}},
+  {n:"Bronze",  x:1500,  c:"#C28A45",g:["#FFE0A8","#C28A45","#6E4518"],f:{shape:"shield",wpn:"sword1",rivets:1}},
+  {n:"Iron",    x:4000,  c:"#7E8C9A",g:["#E8EEF3","#8796A5","#36404A"],f:{shape:"hex",   wpn:"axes",rivets:1}},
+  {n:"Silver",  x:8000, c:"#A9B6C4",g:["#FFFFFF","#C3CEDA","#6C7887"],f:{shape:"shield",wpn:"swords",wings:1}},
+  {n:"Gold",    x:14000, c:"#F2B705",g:["#FFF2A6","#F5C21B","#A66A00"],f:{shape:"shield",wpn:"swords",wings:1,ribbon:1,gem:1}},
+  {n:"Platinum",x:21000, c:"#2FB3A4",g:["#D9FFF8","#5ED2C2","#17675E"],f:{shape:"spike", wpn:"hammer",wings:2,ribbon:1,gem:1}},
+  {n:"Diamond", x:30000, c:"#7A5CFF",g:["#E7DEFF","#8E6BFF","#3B1FA8"],f:{shape:"gem",   wpn:"trident",wings:2,rays:1,glow:1}},
+  {n:"Master",  x:40000, c:"#FF6A1A",g:["#FFE7A8","#FFB020","#8E3A00"],f:{shape:"crest", wpn:"greatswords",wings:2,rays:1,glow:1,flames:1,crown:1,ribbon:1}}
+];
+const ACH=[
+  {id:"fire",i:"🔥",n:"On Fire",d:"Longest streak",t:[7,30,60,100],u:"days"},
+  {id:"week",i:"📅",n:"Consistent",d:"Perfect weeks",t:[1,4,12,26],u:"weeks"},
+  {id:"kg",i:"🏋️",n:"Heavy Lifter",d:"Total kg lifted",t:[10000,100000,500000,1000000],u:"kg"},
+  {id:"pr",i:"🏆",n:"Record Breaker",d:"Personal records",t:[1,10,25,50],u:"PRs"},
+  {id:"days",i:"💪",n:"Dedicated",d:"Workout days",t:[10,50,100,250],u:"days"},
+  {id:"ex",i:"🧭",n:"Explorer",d:"Different exercises",t:[10,25,50,100],u:"exercises"},
+  {id:"back",i:"❄️",n:"Comeback",d:"Back to a 7-day streak after a reset",t:[1,3,5,10],u:"times"}
+];
+function perfectWeeks(){
+  const have=new Set(S.sets.map(s=>s.d)),ds=[...have].sort();if(!ds.length)return 0;
+  const tdays=trainDays();let c=0;
+  for(const w=new Date(wkKey(ds[0])+"T00:00:00");ymd(w)<=today;w.setDate(w.getDate()+7)){
+    const ks=tdays.map(i=>{const d=new Date(w);d.setDate(d.getDate()+i);return ymd(d)});
+    if(ks.every(k=>k<=today&&have.has(k)))c++;
+  }
+  return c;
+}
+function progressData(){
+  const st=streakData(),days=st.have.size,sets=S.sets.length,prs=Object.keys(prMap()).length,pw=perfectWeeks();
+  const kg=vol(S.sets),ex=new Set(S.sets.map(s=>s.e)).size;
+  const bonus=(st.best>=7?50:0)+(st.best>=30?200:0)+(st.best>=100?500:0);
+  const parts=[["Workout days",days*10,`${days} × 10`],["Sets logged",sets,`${sets} × 1`],["Personal records",prs*15,`${prs} × 15`],["Perfect weeks",pw*25,`${pw} × 25`],["Streak bonuses",bonus,`best ${st.best}`]];
+  const xp=parts.reduce((a,p)=>a+p[1],0);
+  let ri=0;RANKS.forEach((r,i)=>{if(xp>=r.x)ri=i});
+  const r=RANKS[ri],nx=RANKS[ri+1];
+  let div="",lo=r.x,hi=nx?nx.x:r.x;
+  if(nx){const span=(nx.x-r.x)/3,k=Math.min(2,Math.floor((xp-r.x)/span));div=["III","II","I"][k];lo=r.x+span*k;hi=r.x+span*(k+1)}
+  const label=r.n+(div?" "+div:""),toNext=nx?Math.ceil(hi-xp):0,pct=nx?Math.min(100,(xp-lo)/(hi-lo)*100):100;
+  const nextLabel=!nx?"":div==="I"?nx.n+" III":r.n+" "+(div==="III"?"II":"I");
+  const val={fire:st.best,week:pw,kg,pr:prs,days,ex,back:st.comebacks};
+  const ach=ACH.map(a=>{const v=val[a.id],tier=a.t.filter(t=>v>=t).length,goal=a.t[Math.min(tier,a.t.length-1)];return {...a,v,tier,goal,max:tier>=a.t.length}});
+  return {xp,parts,ri,rank:r,div,label,toNext,pct,nextLabel,ach,st};
+}
+const stars=t=>"★".repeat(t)+"☆".repeat(4-t);
+const short=n=>n>=1e6?(n/1e6).toFixed(n%1e6?1:0)+"M":n>=1e4?Math.round(n/1e3)+"k":fmt(n);
+/* rank emblem: original cel-shaded "game league" crest. Thick outlines, lit/shadow halves, specular highlights,
+   weapons breaking out of the crest, ornaments that build up rank by rank. */
+const SHAPES={
+  medal:"M50 14a36 36 0 1 1 0 72a36 36 0 1 1 0-72z",
+  shield:"M50 10l34 11v27c0 24-15 37-34 45C31 85 16 72 16 48V21z",
+  hex:"M50 8l37 21v42L50 92 13 71V29z",
+  spike:"M50 4l9 12 13-8 1 15 12 5v22c0 25-15 38-35 46C30 88 15 75 15 50V28l12-5 1-15 13 8z",
+  gem:"M30 10h40l22 24-42 58L8 34z",
+  crest:"M50 12c13 0 24 3 34 9v27c0 24-15 37-34 45C31 85 16 72 16 48V21c10-6 21-9 34-9z"
+};
+function rankBadge(r,sz){
+  const i=RANKS.indexOf(r),id="rk"+i,f=r.f,[g0,g1,g2]=r.g,P=SHAPES[f.shape];
+  const OUT=`stroke="#14171C" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  const sc=k=>`translate(50 52) scale(${k}) translate(-50 -52)`;
+  const defs=`<defs>
+    <clipPath id="${id}L"><rect x="-30" y="-30" width="80" height="160"/></clipPath>
+    <clipPath id="${id}T"><rect x="-30" y="-30" width="160" height="70"/></clipPath>
+    <radialGradient id="${id}g"><stop offset="0" stop-color="${r.c}" stop-opacity=".85"/><stop offset=".6" stop-color="${r.c}" stop-opacity=".25"/><stop offset="1" stop-color="${r.c}" stop-opacity="0"/></radialGradient></defs>`;
+  // cel-shaded fill: dark half + lit half (left) + top rim light
+  const cel=(d,tr,lit,dark,extra)=>`<path d="${d}" ${tr?`transform="${tr}"`:""} fill="${dark}" ${extra||""}/><path d="${d}" ${tr?`transform="${tr}"`:""} fill="${lit}" clip-path="url(#${id}L)"/>`;
+  // ---- weapons ----
+  const steelL="#F7FAFC",steelD="#AEB9C5",wood="#7A4A22",woodD="#4E2D12";
+  const sword=(x,y,rot,len,w)=>`<g transform="translate(${x} ${y}) rotate(${rot})">
+    <path d="M0 ${-len-12}L${w/2} ${-len}V4H${-w/2}V${-len}Z" fill="${steelD}" ${OUT}/>
+    <path d="M0 ${-len-12}V4H${-w/2}V${-len}Z" fill="${steelL}"/>
+    <path d="M0 ${-len-9}V2" stroke="#7F8B98" stroke-width="1.2"/>
+    <rect x="-17" y="4" width="34" height="8" rx="4" fill="${g1}" ${OUT}/><rect x="-15" y="5.5" width="30" height="3" rx="1.5" fill="${g0}"/>
+    <rect x="-3.8" y="12" width="7.6" height="15" rx="2" fill="${wood}" ${OUT}/><path d="M-3 16h6M-3 20h6M-3 24h6" stroke="${woodD}" stroke-width="1.4"/>
+    <circle cy="31" r="5.4" fill="${g1}" ${OUT}/><circle cx="-1.6" cy="29.4" r="1.8" fill="#fff" opacity=".9"/></g>`;
+  const axe=(x,y,rot,flip)=>`<g transform="translate(${x} ${y}) rotate(${rot}) scale(${flip?-1:1} 1)">
+    <rect x="-3.2" y="-38" width="6.4" height="72" rx="2.5" fill="${wood}" ${OUT}/><rect x="-3.2" y="-38" width="3" height="72" rx="1.5" fill="#A06A3A"/>
+    <path d="M2-36c17-4 27 6 27 20S19 2 2-1z" fill="${steelD}" ${OUT}/><path d="M2-36c10-2 18 2 22 9L2-14z" fill="${steelL}"/>
+    <circle cy="-40" r="4" fill="${g1}" ${OUT}/></g>`;
+  const hammer=(x,y,rot)=>`<g transform="translate(${x} ${y}) rotate(${rot})">
+    <rect x="-3.4" y="-28" width="6.8" height="64" rx="2.5" fill="${wood}" ${OUT}/><rect x="-3.4" y="-28" width="3" height="64" rx="1.5" fill="#A06A3A"/>
+    <rect x="-19" y="-44" width="38" height="20" rx="3.5" fill="${steelD}" ${OUT}/><rect x="-19" y="-44" width="19" height="20" rx="3" fill="${steelL}"/>
+    <rect x="-21" y="-46" width="8" height="24" rx="2" fill="${g1}" ${OUT}/><rect x="13" y="-46" width="8" height="24" rx="2" fill="${g1}" ${OUT}/></g>`;
+  const trident=`<g transform="translate(50 56)">
+    <rect x="-3.4" y="-20" width="6.8" height="62" rx="2.5" fill="${g1}" ${OUT}/><rect x="-3.4" y="-20" width="3" height="62" rx="1.5" fill="${g0}"/>
+    <path d="M-18-20h36v-6h-36z" fill="${g1}" ${OUT}/>
+    <path d="M-18-26v-16l-6 8M18-26v-16l6 8M0-26v-24" fill="none" stroke="#14171C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-18-26v-16l-6 8M18-26v-16l6 8M0-26v-24" fill="none" stroke="${steelL}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M0-60l-6 10h12zM-18-50l-5 9h10zM18-50l-5 9h10z" fill="${steelL}" ${OUT}/></g>`;
+  const W={
+    sword1:sword(50,56,0,44,10),
+    axes:axe(50,58,-34,0)+axe(50,58,34,1),
+    swords:sword(50,58,-40,46,9)+sword(50,58,40,46,9),
+    hammer:sword(50,58,38,44,9)+hammer(50,58,-34),
+    trident:trident,
+    greatswords:sword(50,60,-38,54,11)+sword(50,60,38,54,11)
+  }[f.wpn];
+  // ---- ornaments ----
+  const feather=(d,k)=>cel(d,"",k?g0:"#FFFFFF",k?g1:"#C9D3DE",OUT);
+  const wingOne=w=>w===2
+    ?feather("M28 34C14 22 2 24-6 12c0 16 6 24 14 28-9 1-14 5-17 11 12 3 21 0 28-5-7 6-9 11-10 16 11-1 18-7 21-14z",1)+feather("M26 46C16 42 6 44 0 40c4 9 10 13 18 14z",0)
+    :feather("M28 38C18 31 9 31 2 24c2 13 8 18 15 21-7 2-10 6-12 10 10 3 17 0 23-5z",1);
+  const wings=f.wings?`${wingOne(f.wings)}<g transform="translate(100 0) scale(-1 1)">${wingOne(f.wings)}</g>`:"";
+  const rays=f.rays?`<g opacity=".3">${Array.from({length:10},(_,k)=>`<path d="M50 52L${50+62*Math.cos((k*36-6)*Math.PI/180)} ${52+62*Math.sin((k*36-6)*Math.PI/180)}L${50+62*Math.cos((k*36+6)*Math.PI/180)} ${52+62*Math.sin((k*36+6)*Math.PI/180)}Z" fill="${g0}"/>`).join("")}</g>`:"";
+  const glow=f.glow?`<circle cx="50" cy="52" r="60" fill="url(#${id}g)"/>`:"";
+  const flames=f.flames?cel("M50-12c8 12 20 15 20 30 7-5 11-13 10-21 15 16 16 40 3 58H17C4 37 5 13 20-3c-1 8 3 16 10 21 0-15 12-18 20-30z","","#FFE066","#FF6A1A",OUT):"";
+  const ribbon=f.ribbon?`<path d="M14 80h72l-8 10 8 10H14l8-10z" fill="#B3261E" ${OUT}/><path d="M18 81h64v6H18z" fill="#E5483E"/>`:"";
+  const rivets=f.rivets?(f.shape==="hex"?[[50,16],[80,33],[80,67],[50,84],[20,67],[20,33]]:[[26,26],[74,26],[30,64],[70,64]]).map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.2" fill="${g0}" ${OUT.replace('3"','2"')}/>`).join(""):"";
+  const gemDot=f.gem?`<g transform="translate(50 18)"><path d="M-7-2l3-5h8l3 5-7 10z" fill="#3FD0FF" ${OUT.replace('3"','2"')}/><path d="M-7-2h14l-7 10z" fill="#1E88E5"/><circle cx="-2" cy="-3" r="1.4" fill="#fff"/></g>`:"";
+  const crown=f.crown?`<g transform="translate(0 -6)">${cel("M30 22l3-18 9 9 8-13 8 13 9-9 3 18z","",g0,g1,OUT)}<circle cx="50" cy="3" r="3" fill="#E53935" ${OUT.replace('3"','1.8"')}/><circle cx="33" cy="6" r="2.4" fill="#3FD0FF" ${OUT.replace('3"','1.6"')}/><circle cx="67" cy="6" r="2.4" fill="#3FD0FF" ${OUT.replace('3"','1.6"')}/></g>`:"";
+  // ---- crest body: outlined rim, cel-shaded face, specular ----
+  const body=`<path d="${P}" fill="${g2}" ${OUT}/>
+    ${cel(P,sc(.82),g0,g1,`stroke="${g2}" stroke-width="2"`)}
+    <path d="${P}" transform="${sc(.82)}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2.4" clip-path="url(#${id}T)"/>
+    <path d="${P}" transform="${sc(.95)}" fill="none" stroke="${g0}" stroke-opacity=".8" stroke-width="2" clip-path="url(#${id}T)"/>
+    <ellipse cx="34" cy="30" rx="8" ry="3.4" transform="rotate(-35 34 30)" fill="#fff" opacity=".85"/>
+    ${f.shape==="gem"?`<path d="M30 10l8 24h24l8-24M8 34h84M38 34l12 58 12-58" fill="none" stroke="${g2}" stroke-width="1.6" opacity=".7"/>`:""}${rivets}`;
+  return `<span class="rbadge" style="--rc:${r.c};width:${sz}px;height:${sz}px" aria-hidden="true"><svg viewBox="-14 -18 128 128" width="${sz}" height="${sz}">${defs}
+    ${glow}${rays}${flames}${wings}${body}${gemDot}${W}${ribbon}${crown}</svg></span>`;
+}
+function achHTML(){
+  const P=progressData();
+  const ladder=`<div class="league"><div class="lrow">${RANKS.map((r,i)=>`<div class="lcol${i<P.ri?" past":i===P.ri?" cur":" lk"}" style="--rc:${r.c}">${rankBadge(r,i===P.ri?66:54)}<div class="lpil" style="height:${44+i*7}px"><b>${r.n}</b><span>${short(r.x)}+ XP</span>${i===P.ri?`<em>${P.div||"MAX"}</em>`:""}</div></div>`).join("")}</div>
+    <div class="ldiv"><b>Divisions</b><span class="${P.div==="III"?"on":""}">III</span><span class="${P.div==="II"?"on":""}">II</span><span class="${P.div==="I"?"on":""}">I</span></div></div>`;
+  const cards=P.ach.map(a=>`<div class="acard${a.tier?" got":""}"><div class="aic m${a.tier}">${a.i}</div><div class="atx"><b>${a.n}</b><span class="stars" aria-label="${a.tier} of 4 stars">${stars(a.tier)}</span>
+    <small>${a.d}</small>${a.max?`<small class="amax">All tiers unlocked</small>`:`<span class="abar"><i style="width:${Math.min(100,a.v/a.goal*100)}%"></i></span><small>${short(a.v)} / ${short(a.goal)} ${a.u}</small>`}</div></div>`).join("");
+  const earn=P.parts.map(([l,x,h])=>`<div class="xrow"><span>${l}<small>${h}</small></span><b>${fmt(x)} XP</b></div>`).join("");
+  return `<div class="skcard achc">
+    <button class="skx" data-sk="close" aria-label="Close">×</button>
+    <div class="skhero rhero" style="--rc:${P.rank.c}">
+      ${rankBadge(P.rank,96)}
+      <div class="rname">${P.label}</div>
+      <div class="sklbl">${fmt(P.xp)} XP</div>
+      ${P.toNext?`<span class="swbar rbar"><i style="width:${P.pct}%"></i></span><p class="skmsg">${fmt(P.toNext)} XP to <b>${P.nextLabel}</b></p>`:`<p class="skmsg">You reached the top rank. Respect. 👑</p>`}
+    </div>
+    <div class="skpanel lpanel"><div class="skrow"><b>League ranks</b><span>swipe →</span></div>${ladder}</div>
+    <div class="skpanel"><div class="skrow"><b>Achievements</b><span>${P.ach.reduce((a,x)=>a+x.tier,0)} / ${ACH.length*4} ★</span></div><div class="agrid">${cards}</div></div>
+    <div class="skpanel"><div class="skrow"><b>Your XP</b><span>${fmt(P.xp)} total</span></div>${earn}
+      <p class="key">Earn XP: +10 per workout day, +1 per set, +15 per personal record, +25 for a perfect week (all training days done), and bonuses for 7, 30 and 100-day streaks.</p></div>
+    <button class="primary" data-sk="close">Got it</button></div>`;
+}
+let pendingUnlock=null;
+function unlockHTML(u){
+  const P=progressData();
+  const items=u.ach.map(a=>`<div class="urow"><span class="aic m${a.tier}">${a.i}</span><span><b>${a.n}</b><small>${a.d}</small></span><span class="stars">${stars(a.tier)}</span></div>`).join("");
+  return `<div class="skcard cel unl" style="--rc:${P.rank.c}">
+    <button class="skx" data-sk="close" aria-label="Close">×</button>
+    <div class="skhero rhero">
+      ${rankBadge(P.rank,u.rank?120:96)}
+      <div class="rname">${u.rank?"Rank up!":u.first?"Achievements unlocked!":"New achievement!"}</div>
+      <div class="sklbl">${u.rank?`You’re now <b>${P.label}</b>`:`${P.label} · ${fmt(P.xp)} XP`}</div>
+      <p class="skmsg">${u.first?"Your past workouts already earned these. Keep going to unlock the next tiers.":u.rank?"Your hard work is paying off. Keep training to reach the next division.":"Nice work. Check Achievements to see what’s next."}</p>
+    </div>
+    ${items?`<div class="skpanel">${items}</div>`:""}
+    <button class="primary" data-sk="ach">See achievements</button>
+    <button class="link blue skmore" data-sk="close">Continue</button></div>`;
+}
+/* compare with what the user has already seen; queue a celebration for anything new */
+function checkUnlocks(){
+  const P=progressData(),cur={rank:P.label,ri:P.ri,t:Object.fromEntries(P.ach.map(a=>[a.id,a.tier]))};
+  const old=S.set.ach;
+  if(!old){S.set.ach=cur;save();const got=P.ach.filter(a=>a.tier);return got.length?{first:true,rank:false,ach:got}:null}
+  const newAch=P.ach.filter(a=>a.tier>((old.t||{})[a.id]||0)),rankUp=P.label!==old.rank&&(P.ri>old.ri||(P.ri===old.ri&&["III","II","I"].indexOf(P.div)>["III","II","I"].indexOf(old.rank.split(" ")[1]||"")));
+  S.set.ach=cur;save();
+  return newAch.length||rankUp?{first:false,rank:rankUp,ach:newAch}:null;
+}
 function streakWarn(st){
   const recent=k=>k&&k>=wkKey(today);
   if(st.risk)return `<div class="swarn bad" role="alert"><b>Train today or your streak resets.</b> You already used this week’s freeze on ${DNAME[wdi(st.lastFrz)]}.</div>`;
@@ -342,8 +512,13 @@ function pDetail(st){
         ${cfg.t==="target"?`<label>Target (kg)<input type="number" inputmode="numeric" min="0" data-bmv="${e}" value="${cfg.v||""}"></label>`:""}
       </div></div>`;
 }
-function progCards(){
-  const list=S.pt!=="All"&&S.tp[S.pt]?S.tp[S.pt]:exAll();
+/* Progress search: filters the per-exercise list as you type (searches every exercise you've logged) */
+let pq="";
+const pmatch=(e,q)=>(e+" "+(ALIAS[e]||"")+" "+grp(e)).toLowerCase().includes(q);
+function progRows(){
+  const q=pq.trim().toLowerCase(),mf=S.pmf||"All",eq=S.peq||"All",filt=mf!=="All"||eq!=="All";
+  const base=(q||filt)&&S.pt==="All"?[...new Set([...exAll(),...S.sets.map(z=>z.e)])]:(S.pt!=="All"&&S.tp[S.pt]?S.tp[S.pt]:exAll());
+  const list=base.filter(e=>(!q||pmatch(e,q))&&(mf==="All"||grp(e)===mf)&&(eq==="All"||(EQ[e]||"O")===eq));
   const stats=[],none=[];
   list.forEach(e=>{const st=pstat(e);st?stats.push(st):none.push(e)});
   const srt=S.ps||"recent";
@@ -352,22 +527,34 @@ function progCards(){
     :srt==="down"?(a,b)=>a.delta-b.delta
     :(a,b)=>a.latest.d<b.latest.d?1:a.latest.d>b.latest.d?-1:a.e.localeCompare(b.e));
   const above=stats.filter(st=>st.bm&&st.delta>=0).length,below=stats.filter(st=>st.bm&&st.delta<0).length;
+  const hl=e=>{if(!q)return e;const i=e.toLowerCase().indexOf(q);return i<0?e:`${e.slice(0,i)}<mark>${e.slice(i,i+q.length)}</mark>${e.slice(i+q.length)}`};
   const rows=stats.map(st=>{
     const {e,latest,bm,delta}=st,open=pOpen===e,cls=!bm?"":delta>=0?"up":"down";
     const badge=bm?`<span class="pd ${cls}">${delta>=0?"+":""}${delta.toFixed(0)}%</span>`:`<span class="pd">–</span>`;
     return `<div class="pitem${open?" open":""}"><button class="prow" data-a="pex" data-v="${e}" aria-expanded="${open}">
-      <span class="pn"><b>${e}</b><span class="v">${dl(latest.d)} · ${fmt(latest.vol)} kg</span></span>
+      <span class="pn"><b>${hl(e)}</b><span class="v">${dl(latest.d)} · ${fmt(latest.vol)} kg</span></span>
       ${spark(st.ses,cls)}${badge}<span class="chev" aria-hidden="true">›</span></button>${open?pDetail(st):""}</div>`;
   }).join("");
-  const pts=["All",...Object.keys(S.tp)].map(t=>`<button class="chip" data-a="ptpl" data-v="${t}" aria-pressed="${t===S.pt}">${t}</button>`).join("");
   const sorts=Object.keys(PSORT).map(k=>`<button class="chip sm" data-a="psort" data-v="${k}" aria-pressed="${k===srt}">${PSORT[k]}</button>`).join("");
-  const sum=stats.length?`<p class="meta psum"><span class="up">${above} above</span> · <span class="down">${below} below</span> benchmark${none.length?` · ${none.length} not logged`:""}</p>`:"";
-  const rest=none.length?`<details class="pnone"><summary>Not logged yet (${none.length})</summary><p class="v">${none.join(", ")}</p></details>`:"";
+  const fl=[q?`“${esc(pq.trim())}”`:"",mf!=="All"?mf:"",eq!=="All"?EQN[eq]:""].filter(Boolean).join(" · ");
+  const sum=(q||filt)?`<p class="meta psum">${stats.length} result${stats.length===1?"":"s"} for ${fl}${none.length?` · ${none.length} not logged yet`:""}${filt?` · <button class="link blue pclr" data-a="pfclr">Clear filters</button>`:""}</p>`
+    :stats.length?`<p class="meta psum"><span class="up">${above} above</span> · <span class="down">${below} below</span> benchmark${none.length?` · ${none.length} not logged`:""}</p>`:"";
+  const rest=none.length?`<details class="pnone"${q||filt?" open":""}><summary>Not logged yet (${none.length})</summary><p class="v">${none.join(", ")}</p></details>`:"";
+  const empty=(q||filt)?`<p class="empty">No logged exercise matches ${fl}.</p>`:`<p class="empty">Log a set to start tracking your exercises.</p>`;
+  return `${sum}<div class="tpls psort" role="group" aria-label="Sort exercises">${sorts}</div>
+  ${rows||(none.length&&(q||filt)?"":empty)}${rest}
+  ${stats.length?`<p class="key">Tap an exercise to see its chart and benchmark.</p>`:""}`;
+}
+function progCards(){
+  const pts=["All",...Object.keys(S.tp)].map(t=>`<button class="chip" data-a="ptpl" data-v="${t}" aria-pressed="${t===S.pt}">${t}</button>`).join("");
   return `<div class="tpls" role="group" aria-label="Workout">${pts}</div>
-  <div class="card plist"><div class="head"><h2>Exercises</h2></div>${sum}
-  <div class="tpls psort" role="group" aria-label="Sort exercises">${sorts}</div>
-  ${rows||`<p class="empty">Log a set to start tracking your exercises.</p>`}${rest}
-  ${stats.length?`<p class="key">Tap an exercise to see its chart and benchmark.</p>`:""}</div>`;
+  <div class="card plist"><div class="head"><h2>Exercises</h2></div>
+  <div class="psearch"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <input id="psq" type="search" inputmode="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Search exercises" value="${esc(pq)}" aria-label="Search exercises">
+    ${pq?`<button class="psx" data-a="pqclr" aria-label="Clear search">×</button>`:""}</div>
+  <div class="tpls pfil" role="group" aria-label="Muscle group">${["All",...Object.keys(LIB),"Other"].map(g=>`<button class="chip sm" data-a="pmf" data-v="${g}" aria-pressed="${g===(S.pmf||"All")}">${g==="All"?"All muscles":g}</button>`).join("")}</div>
+  <div class="tpls pfil" role="group" aria-label="Equipment">${["All",...Object.keys(EQN)].map(k=>`<button class="chip sm" data-a="peq" data-v="${k}" aria-pressed="${k===(S.peq||"All")}">${k==="All"?"Any equipment":EQN[k]}</button>`).join("")}</div>
+  <div id="prows">${progRows()}</div></div>`;
 }
 
 function progView(){return volView()+progCards()}
@@ -576,6 +763,10 @@ const onClick=ev=>{
   else if(a==="ptpl")S.pt=v;
   else if(a==="pex")pOpen=pOpen===v?"":v;
   else if(a==="psort")S.ps=v;
+  else if(a==="pqclr"){pq="";pOpen=""}
+  else if(a==="pmf"){S.pmf=v;pOpen=""}
+  else if(a==="peq"){S.peq=v;pOpen=""}
+  else if(a==="pfclr"){S.pmf="All";S.peq="All";pOpen=""}
   else if(a==="day")selD=v;
   else if(a==="cm"){
     if(v==="0"){const d=new Date();cal={y:d.getFullYear(),m:d.getMonth()};selD=today}
@@ -626,6 +817,12 @@ app.addEventListener("click",onClick);dbody.addEventListener("click",onClick);
 const onInput=ev=>{
   const t=ev.target;
   if(t.id==="ex"){qv=t.value;const s=$("#sug");if(s)s.innerHTML=sug(qv,S.mf)}
+  if(t.id==="psq"){
+    pq=t.value;const r=$("#prows");if(r)r.innerHTML=progRows();
+    const box=t.parentNode;let x=box.querySelector(".psx");
+    if(pq&&!x){box.insertAdjacentHTML("beforeend",'<button class="psx" data-a="pqclr" aria-label="Clear search">×</button>')}
+    else if(!pq&&x)x.remove();
+  }
 };
 app.addEventListener("input",onInput);
 
@@ -707,6 +904,8 @@ function weekRow(st,anim){
   }).join("");
 }
 function sheetHTML(mode){
+  if(mode==="ach")return achHTML();
+  if(mode&&mode.unlock)return unlockHTML(mode.unlock);
   const cel=mode===true,st=streakData(),{n,best,done,have,days}=st;
   const next=MILES.find(m=>m>n)||n+1,prevM=[0,...MILES].filter(m=>m<=n).pop()||0;
   const pct=Math.round((n-prevM)/(next-prevM)*100),left=next-n;
@@ -751,26 +950,31 @@ function sheetHTML(mode){
       <span class="swbar${gp>=100?" full":""}"><i style="width:${Math.max(gp,tv?4:0)}%"></i></span>
     </div>
     <div class="skstats"><div><b>${best}</b><span>Best streak</span></div><div><b>${have.size}</b><span>Workout days</span></div></div>
+    <button class="achlink" data-sk="ach">🏅 Rank & achievements <span>›</span></button>
     <p class="key">Train on your training days to grow your streak. Miss one and it’s frozen (1 freeze a week). Miss another that week and it resets to 0.</p>
     <button class="primary" data-sk="close">${cel?"Continue":mode==="frz"||mode==="brk"?"I’ll get back to it":"Got it"}</button></div>`;
 }
+function centerRank(){setTimeout(()=>{const row=sheet.querySelector(".lrow"),cur=row&&row.querySelector(".cur");if(cur)row.scrollLeft=cur.offsetLeft-row.clientWidth/2+cur.clientWidth/2},60)}
 function openSheet(mode){
   const cel=mode===true;
   sheet.innerHTML=sheetHTML(mode);sheetOpen=true;
   sheet.classList.add("open");sheet.setAttribute("aria-hidden","false");
   wrapEl.inert=true;document.body.style.overflow="hidden";
   if(mode==="frz"||mode==="brk"){if(NATIVE)nat("haptic","medium").catch(()=>{})}
+  if(mode&&mode.unlock){if(NATIVE)nat("haptic","success").catch(()=>{});else tick(1320)}
   if(cel){
     if(NATIVE)nat("haptic","success").catch(()=>{});else tick(1320);
     const num=sheet.querySelector(".sknum"),bar=sheet.querySelector("[data-w]");
     setTimeout(()=>{num.textContent=num.dataset.to;num.classList.add("bump");bar.style.width=bar.dataset.w+"%"},650);
   }
+  if(mode==="ach")centerRank();
   setTimeout(()=>{const b=sheet.querySelector(".primary");if(b)b.focus({preventScroll:true});const c=sheet.querySelector(".skcard");if(c)c.scrollTop=0},50);
 }
 function closeSheet(){
   if(!sheetOpen)return;sheetOpen=false;
   sheet.classList.remove("open");sheet.setAttribute("aria-hidden","true");
   wrapEl.inert=false;document.body.style.overflow="";sbtn.focus();
+  setTimeout(checkAlerts,350);
 }
 sbtn.addEventListener("click",()=>{tick(600);openSheet(false)});
 sheet.addEventListener("click",ev=>{
@@ -783,19 +987,27 @@ sheet.addEventListener("click",ev=>{
     sheet.innerHTML=sheetHTML(false);const c2=sheet.querySelector(".skcard");if(c2)c2.scrollTop=y;
     render();return;
   }
+  if(ev.target.closest("[data-sk=ach]")){tick(600);sheet.innerHTML=achHTML();const c=sheet.querySelector(".skcard");if(c)c.scrollTop=0;centerRank();return}
   if(ev.target===sheet||ev.target.closest("[data-sk=close]")){tick(600);closeSheet()}
 });
+/* rank chip in the header opens Achievements */
+$(".top").addEventListener("click",ev=>{if(ev.target.closest("[data-rank]")){ev.stopPropagation();tick(600);openSheet("ach")}});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&sheetOpen)closeSheet()});
 /* show the celebration right after the first set of the day is saved */
 const _render=render;
+function checkAlerts(){
+  if(locked||sheetOpen)return;
+  const st=streakData(),wk=wkKey(today),seen=S.set.seenEvt||"";
+  const evt=[st.lastFrz,st.lastBrk].filter(k=>k&&k>=wk&&k>seen).sort().pop();
+  if(evt){S.set.seenEvt=evt;save();setTimeout(()=>{if(!sheetOpen)openSheet(evt===st.lastBrk?"brk":"frz")},400);return}
+  const u=pendingUnlock||checkUnlocks();pendingUnlock=null;
+  if(u)setTimeout(()=>{if(!sheetOpen)openSheet({unlock:u});else pendingUnlock=u},400);
+}
 render=function(){
   _render();
   if(locked)return;
-  if(celebrate){celebrate=false;setTimeout(()=>openSheet(true),350);return}
-  if(sheetOpen)return;
-  const st=streakData(),wk=wkKey(today),seen=S.set.seenEvt||"";
-  const evt=[st.lastFrz,st.lastBrk].filter(k=>k&&k>=wk&&k>seen).sort().pop();
-  if(evt){S.set.seenEvt=evt;save();setTimeout(()=>{if(!sheetOpen)openSheet(evt===st.lastBrk?"brk":"frz")},400)}
+  if(celebrate){celebrate=false;pendingUnlock=checkUnlocks();setTimeout(()=>openSheet(true),350);return}
+  checkAlerts();
 };
 
 render();
