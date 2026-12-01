@@ -376,3 +376,36 @@ div.opt.dim,div.opt.dim>span:last-child{color:var(--mut)}
 .fico.on{color:var(--flame);filter:drop-shadow(0 6px 14px var(--flameGlow))}
 .skflame .fico.on{filter:drop-shadow(0 10px 22px var(--flameGlow))}
 .sbtn .fico.on{filter:drop-shadow(0 2px 6px var(--flameGlow))}
+
+/* Streak day states: frozen (missed, protected), reset (missed, no freeze), rest */
+:root{--frz:#3AA0FF;--frzGlow:rgba(58,160,255,.45);--miss:#FF3B30}
+.swd.frz i{background:var(--frz);box-shadow:0 3px 8px var(--frzGlow)}
+.swd.miss i{background:var(--miss)}
+.swd.rest i{background:transparent;box-shadow:0 0 0 1.5px var(--line) inset;opacity:.6}
+.swd.rest{color:var(--mut);opacity:.7}
+.swd.fut:not(.rest) i{box-shadow:0 0 0 1.5px var(--stk) inset;background:transparent}
+.swd.frz,.swd.miss{color:var(--ink)}
+/* warning strip under the streak card */
+.swarn{margin:-8px 2px 16px;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.35}
+.swarn.frz{background:color-mix(in srgb,var(--frz) 14%,var(--card));color:var(--ink);box-shadow:0 0 0 1px color-mix(in srgb,var(--frz) 40%,transparent) inset}
+.swarn.bad{background:color-mix(in srgb,var(--miss) 12%,var(--card));color:var(--ink);box-shadow:0 0 0 1px color-mix(in srgb,var(--miss) 40%,transparent) inset}
+/* top badge when frozen / at risk */
+.sbtn .snow{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--frz);align-items:center;justify-content:center}
+.sbtn.frz{color:var(--frz)}
+.sbtn.risk{box-shadow:0 0 0 2px var(--miss) inset,0 1px 3px rgba(0,0,0,.08);animation:skpulse2 1.6s ease-in-out infinite}
+@keyframes skpulse2{0%,100%{box-shadow:0 0 0 2px var(--miss) inset}50%{box-shadow:0 0 0 2px transparent inset}}
+/* popup: freeze / reset modes, legend, training-day picker */
+.frzic{width:110px;height:110px;margin:0 auto;border-radius:50%;background:var(--frz);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px var(--frzGlow)}
+.skcard.frzm .sklbl{color:var(--frz);font-weight:700}
+.skcard.frzm .primary{background:var(--frz);color:#fff}
+.skcard.brkm .sklbl{color:var(--miss);font-weight:700}
+.skcard.brkm .primary{background:var(--ink);color:var(--bg)}
+.sklegend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12px;color:var(--mut)}
+.sklegend span{display:inline-flex;align-items:center;gap:5px}
+.sklegend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.sklegend i.on{background:var(--stk)}.sklegend i.frz{background:var(--frz)}.sklegend i.miss{background:var(--miss)}.sklegend i.rest{box-shadow:0 0 0 1.5px var(--line) inset}
+.tdays{display:flex;justify-content:space-between;gap:6px;margin-top:10px}
+.tday{flex:1;height:40px;border:0;border-radius:12px;background:var(--bg);color:var(--mut);font:600 15px var(--f);cursor:pointer}
+.tday[aria-pressed="true"]{background:var(--stk);color:var(--stkT)}
+.tday:active{opacity:.6}
+@media (prefers-reduced-motion:reduce){.sbtn.risk{animation:none}}

@@ -233,16 +233,35 @@ function mascot(n,sz){
   const mouth=n?`<path d="M27 50q5 5 10 0" stroke="#1b1b1b" stroke-width="2.4" fill="none" stroke-linecap="round"/>`:`<path d="M29 51h6" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>`;
   return `<svg viewBox="0 0 64 64" width="${sz||56}" height="${sz||56}" aria-hidden="true"><path d="M32 3c4 11 19 16 19 33a19 19 0 0 1-38 0c0-8 4-13 8-17 0 6 3 9 6 9-2-9 0-17 5-25z" fill="${n?"#FF9500":"#B8BEC6"}"/><path d="M32 29c3 6 11 10 11 18a11 11 0 0 1-22 0c0-5 4-9 6-12 0 3 2 5 4 5-1-5-1-8 1-11z" fill="${n?"#FFCC00":"#D5D9DE"}"/>${eyes}${mouth}</svg>`;
 }
+/* Streak rules
+   - Only your training days count. Other days are rest days and never break the streak.
+   - Miss a training day: it's frozen (1 freeze per Mon-Sun week) and the streak survives.
+   - Miss another training day in the same week: the streak resets to 0.
+   - The number counts workout days in the current streak. Today stays open until midnight. */
+const DEFDAYS=[0,1,3,4];
+const trainDays=()=>Array.isArray(S.set.days)&&S.set.days.length?S.set.days:DEFDAYS;
+const wdi=k=>(new Date(k+"T00:00:00").getDay()+6)%7;
+const wkKey=k=>{const x=new Date(k+"T00:00:00");x.setDate(x.getDate()-wdi(k));return ymd(x)};
+const DNAME=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 function streakData(){
-  const ds=[...new Set(S.sets.map(s=>s.d))].sort(),dn=d=>Math.round(new Date(d+"T00:00:00")/864e5);
-  let n=0,gap=99,best=0,run=0;
-  const chain=new Set();
-  ds.forEach((d,i)=>{run=i&&dn(d)-dn(ds[i-1])<=2?run+1:1;if(run>best)best=run});
+  const have=new Set(S.sets.map(s=>s.d)),ds=[...have].sort(),days=new Set(trainDays());
+  const frozen=new Set(),missed=new Set(),used={};
+  let n=0,best=0,cur=[],lastFrz="",lastBrk="";
   if(ds.length){
-    gap=dn(today)-dn(ds[ds.length-1]);
-    if(gap<=2){let i=ds.length-1;chain.add(ds[i]);n=1;while(i>0&&dn(ds[i])-dn(ds[i-1])<=2){i--;n++;chain.add(ds[i])}}
+    const end=new Date(today+"T00:00:00");
+    for(const x=new Date(ds[0]+"T00:00:00");x<=end;x.setDate(x.getDate()+1)){
+      const k=ymd(x);
+      if(have.has(k)){n++;cur.push(k);if(n>best)best=n;continue}
+      if(k===today||!days.has(wdi(k))||!n)continue;
+      const w=wkKey(k);
+      if(!used[w]){used[w]=k;frozen.add(k);lastFrz=k}
+      else{missed.add(k);lastBrk=k;n=0;cur=[]}
+    }
   }
-  return {n,gap,best,done:ds.includes(today),have:new Set(ds),chain};
+  const done=have.has(today),due=days.has(wdi(today))&&!done,freezeLeft=used[wkKey(today)]?0:1;
+  const gap=ds.length?Math.round((new Date(today+"T00:00:00")-new Date(ds[ds.length-1]+"T00:00:00"))/864e5):99;
+  return {n,best,done,have,chain:new Set(cur),frozen,missed,days,due,freezeLeft,
+    frozenNow:!freezeLeft&&n>0,risk:due&&!freezeLeft&&n>0,lastFrz,lastBrk,gap};
 }
 const MILES=[3,7,14,30,60,100,180,365];
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -261,16 +280,21 @@ function dailyGoal(){
 }
 const flameIco=(on,sz)=>`<svg class="fico${on?" on":""}" viewBox="0 0 64 64" width="${sz}" height="${sz}" aria-hidden="true"><path d="M32 4c2 8 8 12 13 18 5 6 8 12 8 19a21 21 0 0 1-42 0c0-9 5-16 10-20 0 5 2 8 5 9-1-10 2-19 6-26z" fill="currentColor"/><path d="M32 33c3 5 9 8 9 15a9 9 0 0 1-18 0c0-4 2-7 4-9 0 2 1 4 3 4-1-4 0-7 2-10z" fill="#fff"/></svg>`;
 const ckIco='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="var(--stkT)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function streakWarn(st){
+  const recent=k=>k&&k>=wkKey(today);
+  if(st.risk)return `<div class="swarn bad" role="alert"><b>Train today or your streak resets.</b> You already used this week’s freeze on ${DNAME[wdi(st.lastFrz)]}.</div>`;
+  if(st.frozenNow&&recent(st.lastFrz))return `<div class="swarn frz" role="status"><b>❄️ Streak frozen.</b> You missed ${DNAME[wdi(st.lastFrz)]}. Miss another training day this week and it resets to 0.</div>`;
+  if(!st.n&&recent(st.lastBrk))return `<div class="swarn bad" role="status"><b>Streak reset.</b> You missed ${DNAME[wdi(st.lastBrk)]} with no freeze left. Log a set to start again.</div>`;
+  return "";
+}
 function streakCard(){
-  const {n,done,have}=streakData(),tv=vol(S.sets.filter(s=>s.d===today)),goal=dailyGoal(),pct=Math.min(100,tv/goal*100);
-  const now=new Date(today+"T00:00:00"),mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));
-  const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map((l,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const k=ymd(d),on=have.has(k);
-    return `<span class="swd${on?" on":""}${k===today?" now":""}"><i>${on?ckIco:""}</i>${l}</span>`}).join("");
+  const st=streakData(),{n,done}=st,tv=vol(S.sets.filter(s=>s.d===today)),goal=dailyGoal(),pct=Math.min(100,tv/goal*100);
+  const days=weekRow(st,false);
   return `<button class="swg" data-a="streak" aria-label="${n} day workout streak. ${fmt(tv)} of ${fmt(goal)} kg today. Show streak details">
     <span class="swl${n?" lit":""}${done?" done":""}">${flameIco(n>0,58)}<b>${n} day${n===1?"":"s"}</b><small>Workout streak</small></span>
     <span class="swr"><span class="swn"><b>${fmt(tv)}</b><small>/ ${fmt(goal)} kg</small></span>
       <span class="swbar${pct>=100?" full":""}"><i style="width:${Math.max(pct,tv?4:0)}%"></i></span>
-      <span class="swk">${days}</span></span></button>`;
+      <span class="swk">${days}</span></span></button>${streakWarn(st)}`;
 }
 function streakBox(){
   const {n,gap,done,have}=streakData();
@@ -665,35 +689,58 @@ const sheet=document.createElement("div");
 sheet.id="sheet";sheet.className="sheet";sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-hidden","true");
 document.body.appendChild(sheet);
 function paintStreakBtn(){
-  const {n,done}=streakData();
-  sbtn.className="sbtn"+(done?" lit":"")+(n&&!done?" risk":"");
-  sbtn.innerHTML=`${flameIco(done,24)}<span>${n}</span>`;
-  sbtn.setAttribute("aria-label",`${n} day streak${done?", trained today":", not trained yet today"}. Show streak`);
+  const st=streakData(),{n,done}=st;
+  sbtn.className="sbtn"+(done?" lit":"")+(st.frozenNow&&!done?" frz":"")+(st.risk?" risk":"");
+  sbtn.innerHTML=`${st.frozenNow&&!done?`<span class="snow">${snowIco}</span>`:flameIco(done,24)}<span>${n}</span>`;
+  sbtn.setAttribute("aria-label",`${n} day streak${done?", trained today":st.frozenNow?", frozen this week":""}${st.risk?", train today or it resets":""}. Show streak`);
 }
-function weekRow(have,anim){
-  const now=new Date(today+"T00:00:00"),mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));
-  return ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map((l,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const k=ymd(d),on=have.has(k);
-    return `<span class="swd${on?" on":""}${k===today?" now":""}${k===today&&anim?" anim":""}"><i>${on?ckIco:""}</i>${l}</span>`}).join("");
+const snowIco='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2v20M4 7l16 10M20 7L4 17M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const xIco='<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+function weekRow(st,anim){
+  const now=new Date(today+"T00:00:00"),mon=new Date(now);mon.setDate(now.getDate()-wdi(today));
+  return ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map((l,i)=>{
+    const d=new Date(mon);d.setDate(mon.getDate()+i);const k=ymd(d);
+    const on=st.have.has(k),fz=st.frozen.has(k),ms=st.missed.has(k),rest=!st.days.has(i);
+    const cls=on?" on":fz?" frz":ms?" miss":rest?" rest":"";
+    const lab=on?"trained":fz?"missed, frozen":ms?"missed, streak reset":rest?"rest day":k>today?"training day":k===today?"training day today":"training day";
+    return `<span class="swd${cls}${k===today?" now":""}${k>today?" fut":""}${k===today&&anim?" anim":""}" title="${DNAME[i]}: ${lab}"><i>${on?ckIco:fz?snowIco:ms?xIco:""}</i>${l}</span>`;
+  }).join("");
 }
-function sheetHTML(cel){
-  const {n,best,done,have,gap}=streakData();
+function sheetHTML(mode){
+  const cel=mode===true,st=streakData(),{n,best,done,have,days}=st;
   const next=MILES.find(m=>m>n)||n+1,prevM=[0,...MILES].filter(m=>m<=n).pop()||0;
   const pct=Math.round((n-prevM)/(next-prevM)*100),left=next-n;
-  const msg=cel?(n===1?"Your streak has started. Come back tomorrow (or the day after) to keep it alive!":MILES.includes(n)?`${n} days! You hit a new milestone. 🏅`:"You extended your streak. Keep the fire burning!")
-    :!n?"Log a set today to light your first flame.":done?"You trained today. Your streak is safe.":gap>=2?"Your streak ends tonight! Log a set today to save it.":"Train today to grow your streak.";
+  const dn=k=>k?DNAME[wdi(k)]:"";
+  const msg=cel?(n===1?"Your streak has started. Keep training on your training days to grow it!":MILES.includes(n)?`${n} days! You hit a new milestone. 🏅`:"You extended your streak. Keep the fire burning!")
+    :mode==="frz"?`You missed ${dn(st.lastFrz)}’s workout, so we used this week’s streak freeze ❄️. Your ${n}-day streak is safe, but miss another training day this week and it resets to 0.`
+    :mode==="brk"?`You missed ${dn(st.lastBrk)}’s workout and this week’s freeze was already used, so your streak reset to 0. Log a set to start a new one.`
+    :!n?(st.lastBrk?"Your streak reset after a missed training day. Log a set to start again.":"Log a set to light your first flame.")
+    :done?"You trained today. Your streak is safe."
+    :st.risk?"No freeze left this week. Train today or your streak resets to 0."
+    :st.due?"Today is a training day. Log a set to grow your streak."
+    :"Rest day. Your streak is safe.";
+  const hero=mode==="frz"?`<div class="skflame frzic">${snowIco.replace('width="16" height="16"','width="84" height="84"')}</div>`:`<div class="skflame">${flameIco(n>0,cel?120:96)}</div>`;
+  const lbl=mode==="frz"?"Streak frozen":mode==="brk"?"Streak reset":`day${n===1?"":"s"} streak${cel?"!":""}`;
   const tv=vol(S.sets.filter(z=>z.d===today)),goal=dailyGoal(),gp=Math.min(100,tv/goal*100);
-  return `<div class="skcard${cel?" cel":""}">
+  const trained=[...have].filter(k=>k>=wkKey(today)&&k<=today).length;
+  const picker=(mode===false)?`<div class="skpanel">
+      <div class="skrow"><b>Training days</b><span>${days.size} day${days.size===1?"":"s"} a week</span></div>
+      <div class="tdays" role="group" aria-label="Training days">${["M","T","W","T","F","S","S"].map((l,i)=>`<button class="tday" data-sk="day" data-v="${i}" aria-pressed="${days.has(i)}" aria-label="${DNAME[i]}">${l}</button>`).join("")}</div>
+      <p class="key">Tap to match your split. Days you don’t pick are rest days and never break your streak.</p></div>`:"";
+  return `<div class="skcard${cel?" cel":""}${mode==="frz"?" frzm":""}${mode==="brk"?" brkm":""}">
     <button class="skx" data-sk="close" aria-label="Close">×</button>
     <div class="skhero">
-      <div class="skflame">${flameIco(n>0,cel?120:96)}</div>
+      ${hero}
       <div class="sknum" ${cel?`data-to="${n}"`:""}>${cel?Math.max(0,n-1):n}</div>
-      <div class="sklbl">day${n===1?"":"s"} streak${cel?"!":""}</div>
+      <div class="sklbl">${lbl}</div>
       <p class="skmsg">${msg}</p>
     </div>
     <div class="skpanel">
-      <div class="skrow"><b>This week</b><span>${[...have].filter(k=>k>=ymd((()=>{const m=new Date(today+"T00:00:00");m.setDate(m.getDate()-((m.getDay()+6)%7));return m})())&&k<=today).length} / 7 days</span></div>
-      <div class="swk">${weekRow(have,cel)}</div>
+      <div class="skrow"><b>This week</b><span>${trained} / ${days.size} training days${st.freezeLeft?" · ❄️ 1 freeze left":" · freeze used"}</span></div>
+      <div class="swk">${weekRow(st,cel)}</div>
+      <div class="sklegend"><span><i class="on"></i>Trained</span><span><i class="frz"></i>Frozen</span><span><i class="miss"></i>Reset</span><span><i class="rest"></i>Rest</span></div>
     </div>
+    ${picker}
     <div class="skpanel">
       <div class="skrow"><b>Next goal</b><span>${left} more day${left===1?"":"s"} to ${next}</span></div>
       <span class="swbar"><i style="width:${cel?0:pct}%" data-w="${pct}"></i></span>
@@ -704,13 +751,15 @@ function sheetHTML(cel){
       <span class="swbar${gp>=100?" full":""}"><i style="width:${Math.max(gp,tv?4:0)}%"></i></span>
     </div>
     <div class="skstats"><div><b>${best}</b><span>Best streak</span></div><div><b>${have.size}</b><span>Workout days</span></div></div>
-    <p class="key">One rest day between workouts keeps your streak going.</p>
-    <button class="primary" data-sk="close">${cel?"Continue":"Got it"}</button></div>`;
+    <p class="key">Train on your training days to grow your streak. Miss one and it’s frozen (1 freeze a week). Miss another that week and it resets to 0.</p>
+    <button class="primary" data-sk="close">${cel?"Continue":mode==="frz"||mode==="brk"?"I’ll get back to it":"Got it"}</button></div>`;
 }
-function openSheet(cel){
-  sheet.innerHTML=sheetHTML(cel);sheetOpen=true;
+function openSheet(mode){
+  const cel=mode===true;
+  sheet.innerHTML=sheetHTML(mode);sheetOpen=true;
   sheet.classList.add("open");sheet.setAttribute("aria-hidden","false");
   wrapEl.inert=true;document.body.style.overflow="hidden";
+  if(mode==="frz"||mode==="brk"){if(NATIVE)nat("haptic","medium").catch(()=>{})}
   if(cel){
     if(NATIVE)nat("haptic","success").catch(()=>{});else tick(1320);
     const num=sheet.querySelector(".sknum"),bar=sheet.querySelector("[data-w]");
@@ -724,11 +773,30 @@ function closeSheet(){
   wrapEl.inert=false;document.body.style.overflow="";sbtn.focus();
 }
 sbtn.addEventListener("click",()=>{tick(600);openSheet(false)});
-sheet.addEventListener("click",ev=>{if(ev.target===sheet||ev.target.closest("[data-sk=close]")){tick(600);closeSheet()}});
+sheet.addEventListener("click",ev=>{
+  const dy=ev.target.closest("[data-sk=day]");
+  if(dy){
+    tick(600);const i=+dy.dataset.v,cur=new Set(trainDays());
+    if(cur.has(i)){if(cur.size>1)cur.delete(i);else{toast("Keep at least one training day.");return}}else cur.add(i);
+    S.set.days=[...cur].sort((a,b)=>a-b);save();
+    const c=sheet.querySelector(".skcard"),y=c?c.scrollTop:0;
+    sheet.innerHTML=sheetHTML(false);const c2=sheet.querySelector(".skcard");if(c2)c2.scrollTop=y;
+    render();return;
+  }
+  if(ev.target===sheet||ev.target.closest("[data-sk=close]")){tick(600);closeSheet()}
+});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&sheetOpen)closeSheet()});
 /* show the celebration right after the first set of the day is saved */
 const _render=render;
-render=function(){_render();if(celebrate&&!locked){celebrate=false;setTimeout(()=>openSheet(true),350)}};
+render=function(){
+  _render();
+  if(locked)return;
+  if(celebrate){celebrate=false;setTimeout(()=>openSheet(true),350);return}
+  if(sheetOpen)return;
+  const st=streakData(),wk=wkKey(today),seen=S.set.seenEvt||"";
+  const evt=[st.lastFrz,st.lastBrk].filter(k=>k&&k>=wk&&k>seen).sort().pop();
+  if(evt){S.set.seenEvt=evt;save();setTimeout(()=>{if(!sheetOpen)openSheet(evt===st.lastBrk?"brk":"frz")},400)}
+};
 
 render();
 
