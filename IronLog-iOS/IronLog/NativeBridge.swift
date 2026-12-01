@@ -10,6 +10,7 @@ import UIKit
 ///  - `auth`   (arg: reason text)      → Face ID / Touch ID / passcode. Resolves `true`, rejects on failure.
 ///  - `haptic` (arg: light|medium|success) → plays a haptic tap.
 ///  - `share`  (arg: JSON `{name, json}`)  → share sheet with the backup file. Resolves "shared" or "cancel".
+///  - `theme`  (arg: light|dark|system)    → sets the window's light/dark appearance.
 final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
     static let name = "ironlog"
     weak var webView: WKWebView?
@@ -36,6 +37,11 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
             replyHandler(true, nil)
         case "share":
             share(payload: arg, reply: replyHandler)
+        case "theme":
+            // light | dark | system: keeps the status bar, window edges and keyboard in step with the app's theme
+            let style: UIUserInterfaceStyle = arg == "dark" ? .dark : arg == "light" ? .light : .unspecified
+            webView?.window?.overrideUserInterfaceStyle = style
+            replyHandler(true, nil)
         default:
             replyHandler(nil, "unknown command \(cmd)")
         }
