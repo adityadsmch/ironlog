@@ -330,96 +330,77 @@ function progressData(){
 }
 const stars=t=>"★".repeat(t)+"☆".repeat(4-t);
 const short=n=>n>=1e6?(n/1e6).toFixed(n%1e6?1:0)+"M":n>=1e4?Math.round(n/1e3)+"k":fmt(n);
-/* rank emblem: original cel-shaded "game league" crest. Thick outlines, lit/shadow halves, specular highlights,
-   weapons breaking out of the crest, ornaments that build up rank by rank. */
-const SHAPES={
-  medal:"M50 14a36 36 0 1 1 0 72a36 36 0 1 1 0-72z",
-  shield:"M50 10l34 11v27c0 24-15 37-34 45C31 85 16 72 16 48V21z",
-  hex:"M50 8l37 21v42L50 92 13 71V29z",
-  spike:"M50 4l9 12 13-8 1 15 12 5v22c0 25-15 38-35 46C30 88 15 75 15 50V28l12-5 1-15 13 8z",
-  gem:"M30 10h40l22 24-42 58L8 34z",
-  crest:"M50 12c13 0 24 3 34 9v27c0 24-15 37-34 45C31 85 16 72 16 48V21c10-6 21-9 34-9z"
-};
+/* rank emblem: original glossy "tier badge". Bevelled metal frame lit from the upper left, faceted gem face,
+   insignia (chevrons -> star -> gem -> crown) and ornaments (wings, top gem, outer frame, rays, sparkles)
+   that build up rank by rank. Pentagon for the lower ranks, hexagon from Gold up. */
+const TIERV=[
+ {shape:5,m:["#F0B58A","#B5683A","#5A2A10"],gem:["#FFD2A8","#E58A4E","#9A4718"],ins:"ch1"},
+ {shape:5,m:["#F6D29A","#B98443","#5E3A12"],gem:["#FFE3B0","#D9A25A","#8C5A1E"],ins:"ch2"},
+ {shape:5,m:["#D8E0E8","#7D8894","#323A44"],gem:["#C9D6E4","#7C93AC","#3D5068"],ins:"ch3"},
+ {shape:5,m:["#FFFFFF","#B8C4D2","#5D6B7C"],gem:["#E9F4FF","#9CC3EC","#4F7DB0"],ins:"star"},
+ {shape:6,m:["#FFF1A8","#F2B705","#8A5300"],gem:["#FFF3C4","#FFC93C","#C77F00"],ins:"star",wings:1},
+ {shape:6,m:["#E2F1FF","#5C8DE0","#223D8C"],gem:["#D6FFF6","#4FD8C4","#11806F"],ins:"star2",wings:2,spark:1},
+ {shape:6,m:["#FFF1A8","#E7AE1E","#7A4A00"],gem:["#F1E8FF","#A98BFF","#5532C8"],ins:"gem",wings:2,spark:1,top:1,frame2:["#E4E9FF","#6C7BE8","#2B2F9A"]},
+ {shape:6,m:["#FFF1A8","#F2B705","#8A4A00"],gem:["#FFE6F0","#FF7A9A","#C9233F"],ins:"crown",wings:3,spark:2,top:1,rays:1,frame2:["#FFB0A0","#E8423A","#7E1010"]}
+];
+const _hx=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const _mix=(a,b,t)=>{const A=_hx(a),B=_hx(b);return"#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join("")};
+const _shade=(g,t)=>t<.5?_mix(g[2],g[1],t*2):_mix(g[1],g[0],(t-.5)*2);
+const _poly=(n,r)=>Array.from({length:n},(_,k)=>{const a=(-90+k*360/n)*Math.PI/180;return[50+r*Math.cos(a),54+r*Math.sin(a)]});
+const _pts=p=>p.map(v=>v[0].toFixed(1)+","+v[1].toFixed(1)).join(" ");
+const _lit=(a,b)=>{const mx=(a[0]+b[0])/2-50,my=(a[1]+b[1])/2-54,l=Math.hypot(mx,my);return(mx/l)*-.55+(my/l)*-.83};
+function _bevel(n,ro,ri,g){const o=_poly(n,ro),i=_poly(n,ri);let s=`<polygon points="${_pts(o)}" fill="${g[2]}" stroke="#141020" stroke-width="3" stroke-linejoin="round"/>`;
+  for(let k=0;k<n;k++){const k2=(k+1)%n;s+=`<polygon points="${_pts([o[k],o[k2],i[k2],i[k]])}" fill="${_shade(g,.5+_lit(o[k],o[k2])*.5)}"/>`}return s}
+function _gem(n,r,g){const o=_poly(n,r);let s="";
+  for(let k=0;k<n;k++){const k2=(k+1)%n;s+=`<polygon points="${_pts([[50,54],o[k],o[k2]])}" fill="${_shade(g,.45+_lit(o[k],o[k2])*.4)}"/>`}
+  return s+`<polygon points="${_pts(_poly(n,r*.45))}" fill="${g[0]}" opacity=".35"/><polygon points="${_pts(o)}" fill="none" stroke="${g[2]}" stroke-width="1.4"/>`}
+function _ins(t){const ink="#2A1530";
+  const chev=y=>`<path d="M38 ${y}l12 7 12-7v5l-12 7-12-7z" fill="#fff" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  const star=(cx,cy,r)=>{const p=[];for(let k=0;k<10;k++){const a=(-90+k*36)*Math.PI/180,q=k%2?r*.45:r;p.push([cx+q*Math.cos(a),cy+q*Math.sin(a)])}
+    return `<polygon points="${_pts(p)}" fill="#FFE070" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/><polygon points="${_pts(p.slice(0,6).concat([[cx,cy]]))}" fill="#FFF6C8" opacity=".6"/>`};
+  return {ch1:chev(50),ch2:chev(45)+chev(55),ch3:chev(40)+chev(50)+chev(60),star:star(50,55,13),
+    star2:star(50,53,13)+`<path d="M36 66h28" stroke="${ink}" stroke-width="5" stroke-linecap="round"/><path d="M36 66h28" stroke="#FFE070" stroke-width="2.4" stroke-linecap="round"/>`,
+    gem:`<path d="M38 48l6-8h12l6 8-12 16z" fill="#E6F7FF" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/><path d="M38 48h24M44 40l6 8 6-8M50 48v16" fill="none" stroke="#7FB8E8" stroke-width="1.2"/>`,
+    crown:`<path d="M36 64l-2-16 9 7 7-12 7 12 9-7-2 16z" fill="#FFE070" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/><circle cx="50" cy="58" r="2.6" fill="#FF3B5C" stroke="${ink}" stroke-width="1.2"/>`}[t]}
+function _wings(lvl,g){const f=[`M18 42 L-2 ${lvl>1?24:32} L6 48Z`,`M17 51 L-6 ${lvl>1?44:50} L4 58Z`,`M18 60 L0 66 L10 68Z`].slice(0,lvl>1?3:2);
+  const b=f.map((d,i)=>`<path d="${d}" fill="${_shade(g,.85-i*.2)}" stroke="#141020" stroke-width="2" stroke-linejoin="round"/>`).join("");
+  return b+`<g transform="translate(100 0) scale(-1 1)">${b}</g>`}
+let _bid=0;
 function rankBadge(r,sz){
-  const i=RANKS.indexOf(r),id="rk"+i,f=r.f,[g0,g1,g2]=r.g,P=SHAPES[f.shape];
-  const OUT=`stroke="#14171C" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
-  const sc=k=>`translate(50 52) scale(${k}) translate(-50 -52)`;
-  const defs=`<defs>
-    <clipPath id="${id}L"><rect x="-30" y="-30" width="80" height="160"/></clipPath>
-    <clipPath id="${id}T"><rect x="-30" y="-30" width="160" height="70"/></clipPath>
-    <radialGradient id="${id}g"><stop offset="0" stop-color="${r.c}" stop-opacity=".85"/><stop offset=".6" stop-color="${r.c}" stop-opacity=".25"/><stop offset="1" stop-color="${r.c}" stop-opacity="0"/></radialGradient></defs>`;
-  // cel-shaded fill: dark half + lit half (left) + top rim light
-  const cel=(d,tr,lit,dark,extra)=>`<path d="${d}" ${tr?`transform="${tr}"`:""} fill="${dark}" ${extra||""}/><path d="${d}" ${tr?`transform="${tr}"`:""} fill="${lit}" clip-path="url(#${id}L)"/>`;
-  // ---- weapons ----
-  const steelL="#F7FAFC",steelD="#AEB9C5",wood="#7A4A22",woodD="#4E2D12";
-  const sword=(x,y,rot,len,w)=>`<g transform="translate(${x} ${y}) rotate(${rot})">
-    <path d="M0 ${-len-12}L${w/2} ${-len}V4H${-w/2}V${-len}Z" fill="${steelD}" ${OUT}/>
-    <path d="M0 ${-len-12}V4H${-w/2}V${-len}Z" fill="${steelL}"/>
-    <path d="M0 ${-len-9}V2" stroke="#7F8B98" stroke-width="1.2"/>
-    <rect x="-17" y="4" width="34" height="8" rx="4" fill="${g1}" ${OUT}/><rect x="-15" y="5.5" width="30" height="3" rx="1.5" fill="${g0}"/>
-    <rect x="-3.8" y="12" width="7.6" height="15" rx="2" fill="${wood}" ${OUT}/><path d="M-3 16h6M-3 20h6M-3 24h6" stroke="${woodD}" stroke-width="1.4"/>
-    <circle cy="31" r="5.4" fill="${g1}" ${OUT}/><circle cx="-1.6" cy="29.4" r="1.8" fill="#fff" opacity=".9"/></g>`;
-  const axe=(x,y,rot,flip)=>`<g transform="translate(${x} ${y}) rotate(${rot}) scale(${flip?-1:1} 1)">
-    <rect x="-3.2" y="-38" width="6.4" height="72" rx="2.5" fill="${wood}" ${OUT}/><rect x="-3.2" y="-38" width="3" height="72" rx="1.5" fill="#A06A3A"/>
-    <path d="M2-36c17-4 27 6 27 20S19 2 2-1z" fill="${steelD}" ${OUT}/><path d="M2-36c10-2 18 2 22 9L2-14z" fill="${steelL}"/>
-    <circle cy="-40" r="4" fill="${g1}" ${OUT}/></g>`;
-  const hammer=(x,y,rot)=>`<g transform="translate(${x} ${y}) rotate(${rot})">
-    <rect x="-3.4" y="-28" width="6.8" height="64" rx="2.5" fill="${wood}" ${OUT}/><rect x="-3.4" y="-28" width="3" height="64" rx="1.5" fill="#A06A3A"/>
-    <rect x="-19" y="-44" width="38" height="20" rx="3.5" fill="${steelD}" ${OUT}/><rect x="-19" y="-44" width="19" height="20" rx="3" fill="${steelL}"/>
-    <rect x="-21" y="-46" width="8" height="24" rx="2" fill="${g1}" ${OUT}/><rect x="13" y="-46" width="8" height="24" rx="2" fill="${g1}" ${OUT}/></g>`;
-  const trident=`<g transform="translate(50 56)">
-    <rect x="-3.4" y="-20" width="6.8" height="62" rx="2.5" fill="${g1}" ${OUT}/><rect x="-3.4" y="-20" width="3" height="62" rx="1.5" fill="${g0}"/>
-    <path d="M-18-20h36v-6h-36z" fill="${g1}" ${OUT}/>
-    <path d="M-18-26v-16l-6 8M18-26v-16l6 8M0-26v-24" fill="none" stroke="#14171C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M-18-26v-16l-6 8M18-26v-16l6 8M0-26v-24" fill="none" stroke="${steelL}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M0-60l-6 10h12zM-18-50l-5 9h10zM18-50l-5 9h10z" fill="${steelL}" ${OUT}/></g>`;
-  const W={
-    sword1:sword(50,56,0,44,10),
-    axes:axe(50,58,-34,0)+axe(50,58,34,1),
-    swords:sword(50,58,-40,46,9)+sword(50,58,40,46,9),
-    hammer:sword(50,58,38,44,9)+hammer(50,58,-34),
-    trident:trident,
-    greatswords:sword(50,60,-38,54,11)+sword(50,60,38,54,11)
-  }[f.wpn];
-  // ---- ornaments ----
-  const feather=(d,k)=>cel(d,"",k?g0:"#FFFFFF",k?g1:"#C9D3DE",OUT);
-  const wingOne=w=>w===2
-    ?feather("M28 34C14 22 2 24-6 12c0 16 6 24 14 28-9 1-14 5-17 11 12 3 21 0 28-5-7 6-9 11-10 16 11-1 18-7 21-14z",1)+feather("M26 46C16 42 6 44 0 40c4 9 10 13 18 14z",0)
-    :feather("M28 38C18 31 9 31 2 24c2 13 8 18 15 21-7 2-10 6-12 10 10 3 17 0 23-5z",1);
-  const wings=f.wings?`${wingOne(f.wings)}<g transform="translate(100 0) scale(-1 1)">${wingOne(f.wings)}</g>`:"";
-  const rays=f.rays?`<g opacity=".3">${Array.from({length:10},(_,k)=>`<path d="M50 52L${50+62*Math.cos((k*36-6)*Math.PI/180)} ${52+62*Math.sin((k*36-6)*Math.PI/180)}L${50+62*Math.cos((k*36+6)*Math.PI/180)} ${52+62*Math.sin((k*36+6)*Math.PI/180)}Z" fill="${g0}"/>`).join("")}</g>`:"";
-  const glow=f.glow?`<circle cx="50" cy="52" r="60" fill="url(#${id}g)"/>`:"";
-  const flames=f.flames?cel("M50-12c8 12 20 15 20 30 7-5 11-13 10-21 15 16 16 40 3 58H17C4 37 5 13 20-3c-1 8 3 16 10 21 0-15 12-18 20-30z","","#FFE066","#FF6A1A",OUT):"";
-  const ribbon=f.ribbon?`<path d="M14 80h72l-8 10 8 10H14l8-10z" fill="#B3261E" ${OUT}/><path d="M18 81h64v6H18z" fill="#E5483E"/>`:"";
-  const rivets=f.rivets?(f.shape==="hex"?[[50,16],[80,33],[80,67],[50,84],[20,67],[20,33]]:[[26,26],[74,26],[30,64],[70,64]]).map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.2" fill="${g0}" ${OUT.replace('3"','2"')}/>`).join(""):"";
-  const gemDot=f.gem?`<g transform="translate(50 18)"><path d="M-7-2l3-5h8l3 5-7 10z" fill="#3FD0FF" ${OUT.replace('3"','2"')}/><path d="M-7-2h14l-7 10z" fill="#1E88E5"/><circle cx="-2" cy="-3" r="1.4" fill="#fff"/></g>`:"";
-  const crown=f.crown?`<g transform="translate(0 -6)">${cel("M30 22l3-18 9 9 8-13 8 13 9-9 3 18z","",g0,g1,OUT)}<circle cx="50" cy="3" r="3" fill="#E53935" ${OUT.replace('3"','1.8"')}/><circle cx="33" cy="6" r="2.4" fill="#3FD0FF" ${OUT.replace('3"','1.6"')}/><circle cx="67" cy="6" r="2.4" fill="#3FD0FF" ${OUT.replace('3"','1.6"')}/></g>`:"";
-  // ---- crest body: outlined rim, cel-shaded face, specular ----
-  const body=`<path d="${P}" fill="${g2}" ${OUT}/>
-    ${cel(P,sc(.82),g0,g1,`stroke="${g2}" stroke-width="2"`)}
-    <path d="${P}" transform="${sc(.82)}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2.4" clip-path="url(#${id}T)"/>
-    <path d="${P}" transform="${sc(.95)}" fill="none" stroke="${g0}" stroke-opacity=".8" stroke-width="2" clip-path="url(#${id}T)"/>
-    <ellipse cx="34" cy="30" rx="8" ry="3.4" transform="rotate(-35 34 30)" fill="#fff" opacity=".85"/>
-    ${f.shape==="gem"?`<path d="M30 10l8 24h24l8-24M8 34h84M38 34l12 58 12-58" fill="none" stroke="${g2}" stroke-width="1.6" opacity=".7"/>`:""}${rivets}`;
-  return `<span class="rbadge" style="--rc:${r.c};width:${sz}px;height:${sz}px" aria-hidden="true"><svg viewBox="-14 -18 128 128" width="${sz}" height="${sz}">${defs}
-    ${glow}${rays}${flames}${wings}${body}${gemDot}${W}${ribbon}${crown}</svg></span>`;
+  const t=TIERV[Math.max(0,RANKS.indexOf(r))],id="rb"+(++_bid),n=t.shape,ro=n===6?38:39,ri=ro-7,c=ro+(t.frame2?6:0);
+  const ray=k=>{const a=(k*30-90)*Math.PI/180;return `<path d="M50 54L${(50+70*Math.cos(a+.09)).toFixed(1)} ${(54+70*Math.sin(a+.09)).toFixed(1)}L${(50+70*Math.cos(a-.09)).toFixed(1)} ${(54+70*Math.sin(a-.09)).toFixed(1)}Z" fill="url(#${id}r)"/>`};
+  const sp=(x,y,q)=>`<path d="M${x} ${y-q}Q${x} ${y} ${x+q} ${y}Q${x} ${y} ${x} ${y+q}Q${x} ${y} ${x-q} ${y}Q${x} ${y} ${x} ${y-q}Z" fill="#fff"/>`;
+  const hi=_poly(n,ro-2),rim=[hi[n-2],hi[n-1],hi[0]];
+  return `<span class="rbadge" style="--rc:${r.c};width:${sz}px;height:${sz}px" aria-hidden="true"><svg viewBox="-12 -14 124 124" width="${sz}" height="${sz}">
+  <defs><radialGradient id="${id}g"><stop offset="0" stop-color="${t.gem[1]}" stop-opacity=".55"/><stop offset="1" stop-color="${t.gem[1]}" stop-opacity="0"/></radialGradient>
+  <linearGradient id="${id}r"><stop offset="0" stop-color="#FFD36A"/><stop offset="1" stop-color="#FF8A3D" stop-opacity="0"/></linearGradient></defs>
+  ${t.spark?`<circle cx="50" cy="54" r="${44+t.spark*6}" fill="url(#${id}g)"/>`:""}${t.rays?`<g opacity=".45">${Array.from({length:12},(_,k)=>ray(k)).join("")}</g>`:""}
+  ${t.wings?_wings(t.wings,t.m):""}${t.frame2?_bevel(n,c,ro,t.frame2):""}${_bevel(n,ro,ri,t.m)}
+  <polygon points="${_pts(_poly(n,ri))}" fill="#1B1426" stroke="#141020" stroke-width="1.5"/>${_gem(n,ri-3,t.gem)}${_ins(t.ins)}
+  <polyline points="${_pts(rim)}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.8" stroke-linecap="round"/>
+  ${t.top?`<polygon points="50,${54-ro-16} 58,${54-ro-6} 50,${54-ro+2} 42,${54-ro-6}" fill="${t.gem[1]}" stroke="#141020" stroke-width="2.4" stroke-linejoin="round"/><polygon points="50,${54-ro-16} 58,${54-ro-6} 50,${54-ro-6}" fill="${t.gem[0]}"/>`:""}
+  ${t.spark?sp(16,16,5)+sp(86,24,4)+(t.spark>1?sp(82,90,4)+sp(12,82,3):""):""}</svg></span>`;
 }
 function achHTML(){
   const P=progressData();
-  const ladder=`<div class="league"><div class="lrow">${RANKS.map((r,i)=>`<div class="lcol${i<P.ri?" past":i===P.ri?" cur":" lk"}" style="--rc:${r.c}">${rankBadge(r,i===P.ri?66:54)}<div class="lpil" style="height:${44+i*7}px"><b>${r.n}</b><span>${short(r.x)}+ XP</span>${i===P.ri?`<em>${P.div||"MAX"}</em>`:""}</div></div>`).join("")}</div>
-    <div class="ldiv"><b>Divisions</b><span class="${P.div==="III"?"on":""}">III</span><span class="${P.div==="II"?"on":""}">II</span><span class="${P.div==="I"?"on":""}">I</span></div></div>`;
+  const ri=P.ri,T=RANKS,pv=T[ri-1],nx=T[ri+1];
+  const side=(r,c)=>`<div class="lside ${c}">${r?rankBadge(r,46)+`<small>${r.n}</small>`:""}</div>`;
+  const stair=T.map((r,i)=>{const s=i<ri?"past":i===ri?"cur":"lk",w=`--w:${62+i*5}%`;
+    return `<div class="lst ${s}" style="${w}"><div class="lbn"><b>${r.n.toUpperCase()}</b><small>${i<ri?"✓ ":i>ri?"🔒 ":""}${T[i+1]?`${short(r.x)} – ${short(T[i+1].x)} XP`:`${short(r.x)}+ XP`}</small></div>${rankBadge(r,i===ri?56:42)}</div>`
+      +(i===ri&&P.div?`<div class="ldv" style="${w}"><i>DIVISION</i>${["III","II","I"].map((d,k)=>`<span class="${d===P.div?"on":k<["III","II","I"].indexOf(P.div)?"dn":""}">${d}</span>`).join("")}</div>`:"")}).join("");
+  const league=`<div class="lpanel lspotp" style="--rc:${P.rank.c}">
+      <div class="lhd"><b>LEAGUE</b><span>${ri+1} / ${T.length}</span></div>
+      <div class="lspot"><div class="lcone"></div><div class="lfloor"></div>${side(pv,"past")}<div class="lmid">${rankBadge(P.rank,118)}</div>${side(nx,"lk")}</div>
+      <div class="lname">${P.label}</div>
+      <div class="lxp"><i style="width:${P.pct}%"></i><span>${fmt(P.xp)} XP</span></div>
+      <p class="lmsg">${P.toNext?`${fmt(P.toNext)} XP to <b>${P.nextLabel}</b>`:"You reached the top rank. Respect. 👑"}</p>
+      <div class="lstair">${stair}</div></div>`;
   const cards=P.ach.map(a=>`<div class="acard${a.tier?" got":""}"><div class="aic m${a.tier}">${a.i}</div><div class="atx"><b>${a.n}</b><span class="stars" aria-label="${a.tier} of 4 stars">${stars(a.tier)}</span>
     <small>${a.d}</small>${a.max?`<small class="amax">All tiers unlocked</small>`:`<span class="abar"><i style="width:${Math.min(100,a.v/a.goal*100)}%"></i></span><small>${short(a.v)} / ${short(a.goal)} ${a.u}</small>`}</div></div>`).join("");
   const earn=P.parts.map(([l,x,h])=>`<div class="xrow"><span>${l}<small>${h}</small></span><b>${fmt(x)} XP</b></div>`).join("");
   return `<div class="skcard achc">
     <button class="skx" data-sk="close" aria-label="Close">×</button>
-    <div class="skhero rhero" style="--rc:${P.rank.c}">
-      ${rankBadge(P.rank,96)}
-      <div class="rname">${P.label}</div>
-      <div class="sklbl">${fmt(P.xp)} XP</div>
-      ${P.toNext?`<span class="swbar rbar"><i style="width:${P.pct}%"></i></span><p class="skmsg">${fmt(P.toNext)} XP to <b>${P.nextLabel}</b></p>`:`<p class="skmsg">You reached the top rank. Respect. 👑</p>`}
-    </div>
-    <div class="skpanel lpanel"><div class="skrow"><b>League ranks</b><span>swipe →</span></div>${ladder}</div>
+    ${league}
     <div class="skpanel"><div class="skrow"><b>Achievements</b><span>${P.ach.reduce((a,x)=>a+x.tier,0)} / ${ACH.length*4} ★</span></div><div class="agrid">${cards}</div></div>
     <div class="skpanel"><div class="skrow"><b>Your XP</b><span>${fmt(P.xp)} total</span></div>${earn}
       <p class="key">Earn XP: +10 per workout day, +1 per set, +15 per personal record, +25 for a perfect week (all training days done), and bonuses for 7, 30 and 100-day streaks.</p></div>

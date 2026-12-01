@@ -523,3 +523,40 @@ div.opt.dim,div.opt.dim>span:last-child{color:var(--mut)}
 .pfil{margin:0 -2px 2px;padding-bottom:4px}
 .pfil .chip.sm{flex:0 0 auto}
 .pclr{font-size:14px;padding:0;min-height:0}
+
+/* League v4: spotlight on your tier + stepped rank banners */
+.lspotp{position:relative;border-radius:24px;padding:16px 14px 18px;margin-bottom:10px;color:#fff;overflow:hidden;background:linear-gradient(180deg,#221A3E,#15112A 55%,#0F0C1E);box-shadow:0 8px 24px rgba(20,10,40,.25)}
+.lhd{display:flex;align-items:center;gap:10px;padding-right:36px}
+.lhd b{font:900 italic 16px "Arial Black","Helvetica Neue",var(--f);-webkit-text-stroke:3px #0B0816;paint-order:stroke fill;letter-spacing:.5px}
+.lhd span{font:800 12px var(--f);color:#FFD54A;background:rgba(0,0,0,.4);padding:3px 9px;border-radius:20px}
+.lspot{position:relative;height:164px;display:flex;align-items:flex-end;justify-content:space-between}
+.lcone{position:absolute;left:50%;top:-16px;width:240px;height:186px;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,250,220,.55),rgba(255,240,200,.12) 70%,transparent);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);filter:blur(2px);pointer-events:none}
+.lfloor{position:absolute;left:50%;bottom:-4px;width:200px;height:34px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,color-mix(in srgb,var(--rc) 60%,transparent),transparent 70%)}
+.lmid{position:relative;z-index:1}
+.lspot .rbadge,.lst .rbadge{filter:drop-shadow(0 6px 6px rgba(0,0,0,.5))}
+.lside{position:relative;z-index:1;width:62px;display:flex;flex-direction:column;align-items:center;gap:4px;padding-bottom:14px}
+.lside small{font:800 11px var(--f);color:#B9B3D6}
+.lside.lk .rbadge,.lst.lk .rbadge{filter:grayscale(1) brightness(.45)}
+.lname{text-align:center;margin-top:4px;font:900 italic 22px "Arial Black","Helvetica Neue",var(--f);-webkit-text-stroke:4px #0B0816;paint-order:stroke fill;text-shadow:0 3px 0 #000;text-transform:uppercase}
+.lxp{position:relative;height:22px;margin-top:8px;border-radius:12px;background:#0B0816;box-shadow:inset 0 0 0 2px #000;overflow:hidden}
+.lxp i{position:absolute;top:2px;bottom:2px;left:2px;max-width:calc(100% - 4px);border-radius:10px;background:linear-gradient(180deg,#FFE680,#F2B705);box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+.lxp span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 11px "Arial Black",var(--f);-webkit-text-stroke:2.5px #111;paint-order:stroke fill}
+.lmsg{margin:6px 0 14px;text-align:center;font:600 13px var(--f);color:#C9C2E8}
+.lmsg b{color:#FFD54A}
+.lstair{display:flex;flex-direction:column;gap:6px}
+.lst{position:relative;display:flex;align-items:center;justify-content:flex-end;width:var(--w);height:44px}
+.lbn{position:absolute;top:6px;bottom:6px;left:0;right:18px;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;padding-right:30px;border-radius:4px;background:linear-gradient(90deg,transparent,#3E2F78 45%,#5A43A8)}
+.lbn b{font:900 13px/1.1 "Arial Black","Helvetica Neue",var(--f);-webkit-text-stroke:2.5px #0B0816;paint-order:stroke fill}
+.lbn small{font:700 10px var(--f);color:#D2CBF2}
+.lst .rbadge{position:relative;z-index:1}
+.lst.lk .lbn{background:linear-gradient(90deg,transparent,#2A2440 45%,#352E52)}
+.lst.lk .lbn b{color:#9F98BE}.lst.lk .lbn small{color:#7D769C}
+.lst.cur{height:60px}
+.lst.cur .lbn{top:8px;bottom:8px;right:24px;padding-right:38px;background:linear-gradient(90deg,transparent,#6E5AE0 40%,#9F8CFF);box-shadow:0 0 18px rgba(160,140,255,.6)}
+.lst.cur .lbn b{font-size:16px}
+.ldv{position:relative;width:var(--w);box-sizing:border-box;display:flex;justify-content:flex-end;gap:4px;padding:3px 30px 4px 0;border-top:2px solid #C9A227}
+.ldv span{font:900 13px "Arial Black",var(--f);color:#5B5478;padding:0 5px}
+.ldv span.dn{color:#C9C2E8}
+.ldv span.on{color:#FFD54A;-webkit-text-stroke:2px #0B0816;paint-order:stroke fill}
+.ldv i{position:absolute;left:0;top:5px;font:800 9px var(--f);font-style:normal;color:#C9A227;letter-spacing:1px}
+.achc>.skx{z-index:3;color:#fff;background:rgba(255,255,255,.15)}
