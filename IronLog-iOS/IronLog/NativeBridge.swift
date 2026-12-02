@@ -1,5 +1,7 @@
 import LocalAuthentication
 import UIKit
+import UserNotifications
+import WidgetKit
 @preconcurrency import WebKit
 
 /// JavaScript ↔ Swift bridge. The web app calls
@@ -11,6 +13,10 @@ import UIKit
 ///  - `haptic` (arg: light|medium|success) → plays a haptic tap.
 ///  - `share`  (arg: JSON `{name, json}`)  → share sheet with the backup file. Resolves "shared" or "cancel".
 ///  - `theme`  (arg: light|dark|system)    → sets the window's light/dark appearance.
+///  - `sync`   (arg: JSON snapshot)        → updates the widget and reschedules streak reminders.
+///  - `emblem` (arg: base64 PNG)           → rank emblem shown on the medium widget.
+///  - `rest`   (arg: seconds, 0 = cancel)  → "Rest over" notification for when the phone is locked.
+///  - `shareImage` (arg: base64 PNG)       → share sheet with the rank card image.
 final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
     static let name = "ironlog"
     weak var webView: WKWebView?
@@ -42,6 +48,27 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
             let style: UIUserInterfaceStyle = arg == "dark" ? .dark : arg == "light" ? .light : .unspecified
             webView?.window?.overrideUserInterfaceStyle = style
             replyHandler(true, nil)
+        case "sync":
+            Shared.defaults?.set(arg, forKey: "snapshot")
+            WidgetCenter.shared.reloadAllTimelines()
+            if let data = arg.data(using: .utf8), let s = try? JSONDecoder().decode(Reminders.Settings.self, from: data) {
+                Reminders.schedule(s)
+            }
+            replyHandler(true, nil)
+        case "emblem":
+            if let png = Data(base64Encoded: arg), let file = Shared.folder?.appendingPathComponent("emblem.png") {
+                try? png.write(to: file, options: .atomic)
+                WidgetCenter.shared.reloadAllTimelines()
+            }
+            replyHandler(true, nil)
+        case "rest":
+            Reminders.rest(seconds: Int(arg) ?? 0)
+            replyHandler(true, nil)
+        case "shareImage":
+            guard let png = Data(base64Encoded: arg), let image = UIImage(data: png) else {
+                return replyHandler(nil, "bad image")
+            }
+            present([image], reply: replyHandler)
         default:
             replyHandler(nil, "unknown command \(cmd)")
         }
@@ -78,10 +105,14 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
             return reply(nil, error.localizedDescription)
         }
 
-        guard let presenter = topViewController() else { return reply(nil, "no window") }
-        let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+        present([file], reply: reply) { try? FileManager.default.removeItem(at: file) }
+    }
+
+    private func present(_ items: [Any], reply: @escaping (Any?, String?) -> Void, done: (() -> Void)? = nil) {
+        guard let presenter = topViewController() else { done?(); return reply(nil, "no window") }
+        let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
         sheet.completionWithItemsHandler = { _, completed, _, _ in
-            try? FileManager.default.removeItem(at: file)
+            done?()
             reply(completed ? "shared" : "cancel", nil)
         }
         if let pop = sheet.popoverPresentationController, let view = webView { // iPad
@@ -96,5 +127,70 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
         var top = webView?.window?.rootViewController
         while let next = top?.presentedViewController { top = next }
         return top
+    }
+}
+
+/// The App Group shared with the widget extension.
+enum Shared {
+    static let group = "group.com.ironlog.app"
+    static var defaults: UserDefaults? { UserDefaults(suiteName: group) }
+    static var folder: URL? { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) }
+}
+
+/// Local notifications: a streak reminder on training days you haven't trained yet, and the rest timer.
+enum Reminders {
+    struct Settings: Decodable {
+        let n: Int          // current streak
+        let done: Bool      // trained today
+        let remind: Bool
+        let hour: Int       // 17...21
+        let days: [Int]     // training days, 0 = Monday
+    }
+
+    /// Replaces the streak reminders with one per training day for the next two weeks.
+    /// The app calls this whenever the streak changes, so a day you've trained is never reminded.
+    static func schedule(_ s: Settings) {
+        let center = UNUserNotificationCenter.current()
+        center.getPendingNotificationRequests { pending in
+            center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { $0.hasPrefix("streak-") })
+            guard s.remind else { return }
+            center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+                guard granted else { return }
+                let cal = Calendar.current, now = Date(), start = cal.startOfDay(for: now)
+                for offset in 0..<14 {
+                    guard let day = cal.date(byAdding: .day, value: offset, to: start) else { continue }
+                    let weekday = (cal.component(.weekday, from: day) + 5) % 7 // Monday = 0
+                    guard s.days.contains(weekday) else { continue }
+                    var when = cal.dateComponents([.year, .month, .day], from: day)
+                    when.hour = s.hour
+                    when.minute = 0
+                    if offset == 0, s.done || (cal.date(from: when) ?? now) <= now { continue }
+                    let content = UNMutableNotificationContent()
+                    content.title = "Training day 💪"
+                    content.body = offset == 0 && s.n > 0
+                        ? "Log a workout today to keep your \(s.n)-day streak going 🔥"
+                        : "Log a workout today to keep your streak going 🔥"
+                    content.sound = .default
+                    let id = "streak-\(when.year ?? 0)-\(when.month ?? 0)-\(when.day ?? 0)"
+                    center.add(UNNotificationRequest(identifier: id, content: content,
+                                                     trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: false)))
+                }
+            }
+        }
+    }
+
+    static func rest(seconds: Int) {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ["rest"])
+        guard seconds > 0 else { return }
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else { return }
+            let content = UNMutableNotificationContent()
+            content.title = "Rest over"
+            content.body = "Time for your next set 💪"
+            content.sound = .default
+            center.add(UNNotificationRequest(identifier: "rest", content: content,
+                                             trigger: UNTimeIntervalNotificationTrigger(timeInterval: TimeInterval(seconds), repeats: false)))
+        }
     }
 }

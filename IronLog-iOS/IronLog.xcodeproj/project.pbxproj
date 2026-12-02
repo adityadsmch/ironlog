@@ -13,7 +13,33 @@
 		A10000000000000000000B04 /* NativeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000F04 /* NativeBridge.swift */; };
 		A10000000000000000000B05 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000F05 /* Assets.xcassets */; };
 		A10000000000000000000B06 /* Web in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000F06 /* Web */; };
+		A10000000000000000000B07 /* IronLogWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000F08 /* IronLogWidget.swift */; };
+		A10000000000000000000B08 /* IronLogWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000F0C /* IronLogWidgetExtension.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A10000000000000000000B11 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000800 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000902;
+			remoteInfo = IronLogWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A10000000000000000000E07 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A10000000000000000000B08 /* IronLogWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000F01 /* IronLogApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronLogApp.swift; sourceTree = "<group>"; };
@@ -23,10 +49,22 @@
 		A10000000000000000000F05 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000F06 /* Web */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Web; sourceTree = "<group>"; };
 		A10000000000000000000F07 /* IronLog.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IronLog.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000F08 /* IronLogWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronLogWidget.swift; sourceTree = "<group>"; };
+		A10000000000000000000F09 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000000000000000000F0A /* IronLogWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IronLogWidget.entitlements; sourceTree = "<group>"; };
+		A10000000000000000000F0B /* IronLog.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IronLog.entitlements; sourceTree = "<group>"; };
+		A10000000000000000000F0C /* IronLogWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = IronLogWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		A10000000000000000000E02 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000E05 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -40,6 +78,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000D01 /* IronLog */,
+				A10000000000000000000D03 /* IronLogWidget */,
 				A10000000000000000000D02 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -53,6 +92,7 @@
 				A10000000000000000000F04 /* NativeBridge.swift */,
 				A10000000000000000000F05 /* Assets.xcassets */,
 				A10000000000000000000F06 /* Web */,
+				A10000000000000000000F0B /* IronLog.entitlements */,
 			);
 			path = IronLog;
 			sourceTree = "<group>";
@@ -61,8 +101,19 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000F07 /* IronLog.app */,
+				A10000000000000000000F0C /* IronLogWidgetExtension.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000D03 /* IronLogWidget */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000F08 /* IronLogWidget.swift */,
+				A10000000000000000000F09 /* Info.plist */,
+				A10000000000000000000F0A /* IronLogWidget.entitlements */,
+			);
+			path = IronLogWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -75,15 +126,34 @@
 				A10000000000000000000E01 /* Sources */,
 				A10000000000000000000E02 /* Frameworks */,
 				A10000000000000000000E03 /* Resources */,
+				A10000000000000000000E07 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A10000000000000000000A01 /* PBXTargetDependency */,
 			);
 			name = IronLog;
 			productName = IronLog;
 			productReference = A10000000000000000000F07 /* IronLog.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A10000000000000000000902 /* IronLogWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000703 /* Build configuration list for PBXNativeTarget "IronLogWidgetExtension" */;
+			buildPhases = (
+				A10000000000000000000E04 /* Sources */,
+				A10000000000000000000E05 /* Frameworks */,
+				A10000000000000000000E06 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = IronLogWidgetExtension;
+			productName = IronLogWidgetExtension;
+			productReference = A10000000000000000000F0C /* IronLogWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -96,6 +166,9 @@
 				LastUpgradeCheck = 1620;
 				TargetAttributes = {
 					A10000000000000000000901 = {
+						CreatedOnToolsVersion = 16.2;
+					};
+					A10000000000000000000902 = {
 						CreatedOnToolsVersion = 16.2;
 					};
 				};
@@ -114,6 +187,7 @@
 			projectRoot = "";
 			targets = (
 				A10000000000000000000901 /* IronLog */,
+				A10000000000000000000902 /* IronLogWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -125,6 +199,13 @@
 			files = (
 				A10000000000000000000B05 /* Assets.xcassets in Resources */,
 				A10000000000000000000B06 /* Web in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000E06 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -142,7 +223,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A10000000000000000000E04 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000B07 /* IronLogWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A10000000000000000000A01 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilter = ios;
+			target = A10000000000000000000902 /* IronLogWidgetExtension */;
+			targetProxy = A10000000000000000000B11 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		A10000000000000000000C01 /* Debug */ = {
@@ -218,6 +316,7 @@
 				SUPPORTS_MACCATALYST = YES;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = IronLog/IronLog.entitlements;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 			};
 			name = Debug;
@@ -251,7 +350,60 @@
 				SUPPORTS_MACCATALYST = YES;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = IronLog/IronLog.entitlements;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+			};
+			name = Release;
+		};
+		A10000000000000000000C05 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = IronLogWidget/IronLogWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = IronLogWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Iron Log";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ironlog.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A10000000000000000000C06 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = IronLogWidget/IronLogWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = IronLogWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Iron Log";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ironlog.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -272,6 +424,15 @@
 			buildConfigurations = (
 				A10000000000000000000C03 /* Debug */,
 				A10000000000000000000C04 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000703 /* Build configuration list for PBXNativeTarget "IronLogWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000C05 /* Debug */,
+				A10000000000000000000C06 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -41,6 +41,10 @@ Then on your iPhone:
 From this folder run `python3 -m http.server 8000` and open http://localhost:8000
 (service workers are allowed on localhost). Press Ctrl+C to stop.
 
+Automated checks for the streak and XP rules: with the server running, open
+http://localhost:8000/tests/ and every line should show a green ✓. The tests switch off saving first,
+so they never change your workouts.
+
 ## Your data
 
 - Everything is stored in the browser's local storage on that device. Nothing is sent anywhere.

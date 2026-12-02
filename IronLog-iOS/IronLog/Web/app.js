@@ -57,8 +57,8 @@ function norm(o){
   o.mf=o.mf||"All";o.eq=o.eq||"All";o.pt=o.pt||"All";o.pr=o.pr||"w";o.pg=o.pg||"All";o.ps=["recent","up","down","az"].includes(o.ps)?o.ps:"recent";o.pmf=o.pmf||"All";o.peq=o.peq||"All";o.tab=["log","hist","prog"].includes(o.tab)?o.tab:"log";o.sel=o.sel||"";
   o.nav=o.nav||"home";o.cur=o.cur||o.tpl||Object.keys(o.tp)[0]||"";
   o.prof=Object.assign({icon:"💪",name:"",age:"",gender:"",height:"",weight:""},o.prof||{});
-  o.meas=o.meas||[];
-  o.set=Object.assign({haptic:true,sound:false,streakCal:true,theme:"light"},o.set||{});
+  o.meas=o.meas||[];o.bw=Array.isArray(o.bw)?o.bw:[];
+  o.set=Object.assign({haptic:true,sound:false,theme:"light",cal:"heat",rest:90,remind:true,rhour:19},o.set||{});
   if(!o.tp[o.cur]||(o.nav==="ex"&&!o.sel))o.nav=o.tp[o.cur]?"tpl":"home";
   return o;
 }
@@ -115,7 +115,7 @@ function homeView(){
     const sub=`${ex.length} exercise${ex.length===1?"":"s"}${ld?" · "+(ld===today?"today":"last "+dl(ld)):""}`;
     return `<button class="exrow" data-a="opentpl" data-v="${t}"><span><b>${t}</b><br><span class="v">${sub}</span></span><span class="v">${ld?fmt(vol(ss.filter(s=>s.d===ld)))+" kg ":""}›</span></button>`;
   }).join("")||`<p class="empty">No workouts yet. Tap Edit split to add one.</p>`;
-  return streakCard()+`<div class="head"><h2 class="title">Workouts</h2><button class="link blue" data-a="edit">${edit?"Done":"Edit split"}</button></div>
+  return streakCard()+bkCard()+`<div class="head"><h2 class="title">Workouts</h2><button class="link blue" data-a="edit">${edit?"Done":"Edit split"}</button></div>
   <p class="meta">${edit?"Rename or delete a workout, or add a new one.":"Choose a workout to see its exercises."}</p>
   <div class="card">${rows}</div>${errp()}
   ${edit?`<div class="row"><label>New workout<input id="nt" type="text" maxlength="24" autocomplete="off" placeholder="e.g. Upper, Arms, Full body"></label><button class="primary" data-a="nt">Add workout</button></div>`:""}`;
@@ -148,6 +148,7 @@ function exView(){
   return `<div class="head"><button class="link blue" data-a="nav" data-v="tpl">‹ ${S.cur}</button></div>
   <h2 class="title">${e}${tagc(e)}</h2>
   <p class="last">${inf.txt}</p>
+  ${hintHTML(e)}
   <div class="steps">
     <div class="stp"><span class="stl">Weight (kg)</span><div class="stc"><button class="sb" data-a="stp" data-v="w:-2.5" aria-label="Weight minus 2.5">−</button><input id="w" type="number" inputmode="decimal" min="0" step="0.5" value="${inf.w}" aria-label="Weight in kg"><button class="sb" data-a="stp" data-v="w:2.5" aria-label="Weight plus 2.5">+</button></div></div>
     <div class="stp"><span class="stl">Reps</span><div class="stc"><button class="sb" data-a="stp" data-v="r:-1" aria-label="One less rep">−</button><input id="r" type="number" inputmode="numeric" min="1" step="1" value="${inf.r}" aria-label="Reps"><button class="sb" data-a="stp" data-v="r:1" aria-label="One more rep">+</button></div></div>
@@ -172,22 +173,27 @@ function dayCard(d,pm){
   return `<div class="card"><div class="head"><h2>${dl(d)}${d===today?" (today)":""}</h2><span class="delta">${fmt(vol(g))} kg</span></div><p class="meta">${top?top+", ":""}${ex.length} exercise${ex.length>1?"s":""}</p>${rows}</div>`;
 }
 function histView(){
-  const pm=prMap(),has={},sd=streakData(),on=S.set.streakCal;
-  S.sets.forEach(s=>{has[s.d]=1});
+  const pm=prMap(),has={},sd=streakData(),mode=S.set.cal==="streak"?"streak":"heat",dv={};
+  S.sets.forEach(s=>{has[s.d]=1;dv[s.d]=(dv[s.d]||0)+s.w*s.r});
+  /* heat level 1-4: where the day's volume sits among all your workout days (quartiles) */
+  const vs=Object.values(dv).sort((a,b)=>a-b),q=p=>vs[Math.min(vs.length-1,Math.floor(p*vs.length))];
+  const lvl=v=>!v?0:v<=q(.25)?1:v<=q(.5)?2:v<=q(.75)?3:4;
   const first=new Date(cal.y,cal.m,1),off=(first.getDay()+6)%7,dim=new Date(cal.y,cal.m+1,0).getDate();
   let cells="";
   for(let i=0;i<off;i++)cells+="<span></span>";
   for(let d=1;d<=dim;d++){
-    const k=ymd(new Date(cal.y,cal.m,d)),fl=on&&sd.chain.has(k);
-    cells+=`<button class="day${k===selD?" sel":""}${k===today?" tod":""}${has[k]?" has":""}${fl?" fire":""}" data-a="day" data-v="${k}" aria-pressed="${k===selD}" aria-label="${longD(k)}${has[k]?", workout logged":""}${fl?", part of your streak":""}">${d}</button>`;
+    const k=ymd(new Date(cal.y,cal.m,d)),fl=mode==="streak"&&sd.chain.has(k),hl=mode==="heat"?lvl(dv[k]):0,fz=sd.frozen.has(k),ms=sd.missed.has(k);
+    cells+=`<button class="day${k===selD?" sel":""}${k===today?" tod":""}${has[k]?" has":""}${fl?" fire":""}${hl?" h"+hl:""}${fz?" frz":""}${ms?" miss":""}" data-a="day" data-v="${k}" aria-pressed="${k===selD}" aria-label="${longD(k)}${has[k]?", workout logged, "+fmt(dv[k])+" kg":""}${fl?", part of your streak":""}${fz?", streak freeze used":""}${ms?", missed, streak reset":""}">${d}</button>`;
   }
   const ym=ymd(first).slice(0,7),mc=Object.keys(has).filter(k=>k.startsWith(ym)).length;
   const mn=first.toLocaleDateString("en-US",{month:"short"});
   const wd="MTWTFSS".split("").map(x=>`<span>${x}</span>`).join("");
+  const leg=mode==="heat"?`<span class="hl">Less<i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i>More</span>`:`<span class="hl"><i class="fire"></i>Streak</span>`;
   return `<div class="card hcard"><div class="stats"><div><b>${sd.n}</b><span>Current streak</span></div><div><b>${sd.best}</b><span>Best streak</span></div><div><b>${mc}</b><span>${mn} workout days</span></div></div>
   <div class="head"><button class="link blue" data-a="cm" data-v="-1" aria-label="Previous month">‹</button><h2>${first.toLocaleDateString("en-US",{month:"long",year:"numeric"})}</h2><button class="link blue" data-a="cm" data-v="1" aria-label="Next month">›</button></div>
   <div class="cal cw">${wd}</div><div class="cal">${cells}</div>
-  <div class="calfoot"><button class="chip sm" data-a="sw" data-v="streakCal" aria-pressed="${!!on}">Highlight streak</button><button class="link blue" data-a="cm" data-v="0">Today</button></div></div>`
+  <div class="hleg">${leg}<span class="hl"><i class="frz"></i>Freeze</span><span class="hl"><i class="miss"></i>Reset</span></div>
+  <div class="calfoot"><div class="tpls calm" role="group" aria-label="Calendar colours"><button class="chip sm" data-a="calm" data-v="heat" aria-pressed="${mode==="heat"}">Volume</button><button class="chip sm" data-a="calm" data-v="streak" aria-pressed="${mode==="streak"}">Streak</button></div><button class="link blue" data-a="cm" data-v="0">Today</button></div></div>`
   +(has[selD]?dayCard(selD,pm):`<p class="empty">No workout logged on ${longD(selD)}.</p>`);
 }
 
@@ -285,14 +291,14 @@ const ckIco='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
    XP: +10 per workout day, +1 per set, +15 per PR, +25 per perfect week (every training day done),
    plus streak bonuses (best streak 7: +50, 30: +200, 100: +500). Everything is computed from history. */
 const RANKS=[
-  {n:"Copper",  x:0,     c:"#D9773F",g:["#FFC9A0","#D9773F","#8A3A14"],f:{shape:"medal", wpn:"sword1"}},
-  {n:"Bronze",  x:1500,  c:"#C28A45",g:["#FFE0A8","#C28A45","#6E4518"],f:{shape:"shield",wpn:"sword1",rivets:1}},
-  {n:"Iron",    x:4000,  c:"#7E8C9A",g:["#E8EEF3","#8796A5","#36404A"],f:{shape:"hex",   wpn:"axes",rivets:1}},
-  {n:"Silver",  x:8000, c:"#A9B6C4",g:["#FFFFFF","#C3CEDA","#6C7887"],f:{shape:"shield",wpn:"swords",wings:1}},
-  {n:"Gold",    x:14000, c:"#F2B705",g:["#FFF2A6","#F5C21B","#A66A00"],f:{shape:"shield",wpn:"swords",wings:1,ribbon:1,gem:1}},
-  {n:"Platinum",x:21000, c:"#2FB3A4",g:["#D9FFF8","#5ED2C2","#17675E"],f:{shape:"spike", wpn:"hammer",wings:2,ribbon:1,gem:1}},
-  {n:"Diamond", x:30000, c:"#7A5CFF",g:["#E7DEFF","#8E6BFF","#3B1FA8"],f:{shape:"gem",   wpn:"trident",wings:2,rays:1,glow:1}},
-  {n:"Master",  x:40000, c:"#FF6A1A",g:["#FFE7A8","#FFB020","#8E3A00"],f:{shape:"crest", wpn:"greatswords",wings:2,rays:1,glow:1,flames:1,crown:1,ribbon:1}}
+  {n:"Copper",  x:0,     c:"#D9773F"},
+  {n:"Bronze",  x:1500,  c:"#C28A45"},
+  {n:"Iron",    x:4000,  c:"#7E8C9A"},
+  {n:"Silver",  x:8000, c:"#A9B6C4"},
+  {n:"Gold",    x:14000, c:"#F2B705"},
+  {n:"Platinum",x:21000, c:"#2FB3A4"},
+  {n:"Diamond", x:30000, c:"#7A5CFF"},
+  {n:"Master",  x:40000, c:"#FF6A1A"}
 ];
 const ACH=[
   {id:"fire",i:"🔥",n:"On Fire",d:"Longest streak",t:[7,30,60,100],u:"days"},
@@ -383,18 +389,26 @@ function rankBadge(r,sz){
 }
 function achHTML(){
   const P=progressData();
-  const ri=P.ri,T=RANKS,pv=T[ri-1],nx=T[ri+1];
-  const side=(r,c)=>`<div class="lside ${c}">${r?rankBadge(r,46)+`<small>${r.n}</small>`:""}</div>`;
-  const stair=T.map((r,i)=>{const s=i<ri?"past":i===ri?"cur":"lk",w=`--w:${62+i*5}%`;
-    return `<div class="lst ${s}" style="${w}"><div class="lbn"><b>${r.n.toUpperCase()}</b><small>${i<ri?"✓ ":i>ri?"🔒 ":""}${T[i+1]?`${short(r.x)} – ${short(T[i+1].x)} XP`:`${short(r.x)}+ XP`}</small></div>${rankBadge(r,i===ri?56:42)}</div>`
-      +(i===ri&&P.div?`<div class="ldv" style="${w}"><i>DIVISION</i>${["III","II","I"].map((d,k)=>`<span class="${d===P.div?"on":k<["III","II","I"].indexOf(P.div)?"dn":""}">${d}</span>`).join("")}</div>`:"")}).join("");
-  const league=`<div class="lpanel lspotp" style="--rc:${P.rank.c}">
-      <div class="lhd"><b>LEAGUE</b><span>${ri+1} / ${T.length}</span></div>
-      <div class="lspot"><div class="lcone"></div><div class="lfloor"></div>${side(pv,"past")}<div class="lmid">${rankBadge(P.rank,118)}</div>${side(nx,"lk")}</div>
-      <div class="lname">${P.label}</div>
-      <div class="lxp"><i style="width:${P.pct}%"></i><span>${fmt(P.xp)} XP</span></div>
-      <p class="lmsg">${P.toNext?`${fmt(P.toNext)} XP to <b>${P.nextLabel}</b>`:"You reached the top rank. Respect. 👑"}</p>
-      <div class="lstair">${stair}</div></div>`;
+  const ri=P.ri,T=RANKS;
+  /* one slide per rank: swipe left/right to see passed and locked leagues */
+  const slide=(r,i)=>{
+    const st=i<ri?"past":i===ri?"cur":"lk",nx=T[i+1];
+    const info=st==="cur"?`<div class="lxp"><i style="width:${P.pct}%"></i><span>${fmt(P.xp)} XP</span></div>
+        <p class="lmsg">${P.toNext?`${fmt(P.toNext)} XP to <b>${P.nextLabel}</b>`:"You reached the top rank. Respect. 👑"}</p>`
+      :st==="past"?`<div class="lxp"><i style="width:100%"></i><span>UNLOCKED ✓</span></div><p class="lmsg">${fmt(r.x)}${nx?" – "+fmt(nx.x):"+"} XP</p>`
+      :`<div class="lxp lkb"><i style="width:${Math.min(100,P.xp/r.x*100)}%"></i><span>${fmt(P.xp)} / ${fmt(r.x)} XP</span></div><p class="lmsg">🔒 <b>${fmt(r.x-P.xp)} XP</b> to unlock</p>`;
+    return `<div class="lslide ${st}" data-c="${r.c}" role="group" aria-label="${r.n}, rank ${i+1} of ${T.length}${st==="lk"?", locked":st==="cur"?", your rank":", unlocked"}">
+      <div class="lmid">${rankBadge(r,118)}${st==="lk"?`<span class="llock" aria-hidden="true">🔒</span>`:""}</div>
+      <div class="ltag">${st==="cur"?"YOUR RANK":st==="lk"?"LOCKED":"COMPLETED"}</div>
+      <div class="lname">${st==="cur"?P.label:r.n}</div>${info}</div>`;
+  };
+  const league=`<div class="lspotp" style="--rc:${P.rank.c}" data-ri="${ri}">
+      <div class="lhd"><b>LEAGUE</b><span class="lpos">${ri+1} / ${T.length}</span></div>
+      <div class="lstage"><div class="lcone"></div><div class="lcone l2"></div><div class="lfloor"></div><div class="lmotes" aria-hidden="true">${"<i></i>".repeat(10)}</div>
+        <div class="ltrack">${T.map(slide).join("")}</div>
+        <button class="larr prev" data-sk="lnav" data-v="-1" aria-label="Previous league">‹</button><button class="larr next" data-sk="lnav" data-v="1" aria-label="Next league">›</button></div>
+      <div class="ldots" aria-hidden="true">${T.map((r,i)=>`<i class="${i===ri?"you":""}"></i>`).join("")}</div>
+      <button class="lshare" data-sk="share">Share my rank</button></div>`;
   const cards=P.ach.map(a=>`<div class="acard${a.tier?" got":""}"><div class="aic m${a.tier}">${a.i}</div><div class="atx"><b>${a.n}</b><span class="stars" aria-label="${a.tier} of 4 stars">${stars(a.tier)}</span>
     <small>${a.d}</small>${a.max?`<small class="amax">All tiers unlocked</small>`:`<span class="abar"><i style="width:${Math.min(100,a.v/a.goal*100)}%"></i></span><small>${short(a.v)} / ${short(a.goal)} ${a.u}</small>`}</div></div>`).join("");
   const earn=P.parts.map(([l,x,h])=>`<div class="xrow"><span>${l}<small>${h}</small></span><b>${fmt(x)} XP</b></div>`).join("");
@@ -538,7 +552,7 @@ function progCards(){
   <div id="prows">${progRows()}</div></div>`;
 }
 
-function progView(){return volView()+progCards()}
+function progView(){return volView()+bwCard()+progCards()}
 
 const ICONS=["💪","🏋️","🔥","🦾","🏃","🧘","⚡","🐯"];
 const MEAS=[["neck","Neck"],["shoulders","Shoulders"],["chest","Chest"],["waist","Waist"],["hips","Hips"],["armR","Arm (R)"],["armL","Arm (L)"],["thighR","Thigh (R)"],["thighL","Thigh (L)"],["calfR","Calf (R)"],["calfL","Calf (L)"]];
@@ -648,6 +662,8 @@ function setView(){
   ${standalone?"":`<div class="card"><h2>Install</h2><p class="meta">In Safari, tap Share, then Add to Home Screen, to use Iron Log like a normal app, even offline.</p></div>`}
   <div class="card"><h2>Appearance</h2><div class="tpls" role="group" aria-label="Theme">${[["light","Light"],["dark","Dark"],["system","System"]].map(([k,l])=>`<button class="chip" data-a="theme" data-v="${k}" aria-pressed="${(st.theme||"light")===k}">${l}</button>`).join("")}</div>
     <label class="glabel">Daily volume goal (kg)<input data-pf="goal" type="number" inputmode="numeric" min="0" step="500" value="${p.goal||""}" placeholder="Auto: ${fmt(dailyGoal())}"></label></div>
+  <div class="card"><h2>Rest timer</h2><p class="meta">Starts after every set you add.</p><div class="tpls" role="group" aria-label="Rest time">${[[0,"Off"],[60,"1:00"],[90,"1:30"],[120,"2:00"],[180,"3:00"]].map(([k,l])=>`<button class="chip" data-a="rest" data-v="${k}" aria-pressed="${(+st.rest||0)===k}">${l}</button>`).join("")}</div></div>
+  <div class="card"><h2>Reminders</h2>${NATIVE?sw("remind","Streak reminder","A notification on training days when you haven’t trained yet.")+(st.remind?`<div class="tpls" role="group" aria-label="Reminder time">${[17,18,19,20,21].map(h=>`<button class="chip" data-a="rhour" data-v="${h}" aria-pressed="${(+st.rhour||19)===h}">${h-12} pm</button>`).join("")}</div>`:""):`<p class="meta">Streak reminders work in the Iron Log iPhone app.</p>`}</div>
   <div class="card"><h2>Feedback</h2>${sw("haptic","Haptics","A small tap when you press buttons and tabs.")}${sw("sound","Click sounds","A soft click. Silent mode mutes it on iPhone.")}</div>
   <div class="card"><h2>Security</h2><div class="srow"><div><b>${NATIVE?"Face ID lock":"Passkey lock"}</b><br><span class="v">Ask for Face ID, Touch ID or your device passcode when the app opens. Works on this device only.</span></div><button class="sw" role="switch" aria-checked="${pkOn()}" aria-label="Passkey lock" data-a="${pkOn()?"pkoff":"pkon"}"><i></i></button></div>${pkOk()?"":`<p class="key">Passkeys aren’t supported in this browser view.</p>`}</div>
   <div class="card"><h2>Data</h2>
@@ -717,6 +733,7 @@ const onClick=ev=>{
     const cur=parseFloat(inp.value)||0,nv=Math.max(k==="r"?1:0,Math.round((cur+parseFloat(d))*10)/10);
     inp.value=nv;return;
   }
+  if(a==="hint"){const [w,r]=v.split(":"),iw=$("#w"),ir=$("#r");if(iw)iw.value=w;if(ir)ir.value=r;return}
   if(a==="tab"){if(S.tab!==v)window.scrollTo(0,0);S.tab=v;rc=null;rsOpen=false}
   else if(a==="close")closeDrawer();
   else if(a==="nav"){S.nav=v;edit=false;qv="";window.scrollTo(0,0)}
@@ -770,6 +787,17 @@ const onClick=ev=>{
     toast("Measurements saved");
   }
   else if(a==="mdel")S.meas.splice(+v,1);
+  else if(a==="bklater")S.set.bkSnooze=Date.now()+3*864e5;
+  else if(a==="rest")S.set.rest=+v;
+  else if(a==="rhour")S.set.rhour=+v;
+  else if(a==="calm")S.set.cal=v;
+  else if(a==="bwlog"){
+    const x=parseFloat($("#bwi").value);
+    if(!(x>=20&&x<=400)){toast("Enter your weight in kg.");return}
+    const t=S.bw.find(b=>b.d===today);if(t)t.kg=x;else S.bw.push({d:today,kg:x});
+    S.prof.weight=x;toast("Weight logged");
+  }
+  else if(a==="bwdel"){S.bw=S.bw.filter(b=>b.d!==today);const l=[...S.bw].sort((x,y)=>x.d<y.d?-1:1).pop();S.prof.weight=l?l.kg:""}
   else if(a==="rcgo"&&rc){S=norm(rc.o);rc=null;toast("Data restored")}
   else if(a==="rcno")rc=null;
   else if(a==="rs")rsOpen=!rsOpen;
@@ -787,6 +815,7 @@ const onClick=ev=>{
     if(!(w>=0)||!(r>0)){msg="Enter a weight (0 for bodyweight) and the number of reps.";render();$("#w").value=x;$("#r").value=y;return}
     const firstToday=!S.sets.some(z=>z.d===today);
     S.sets.push({d:today,e:S.sel,w,r});
+    restStart(S.set.rest);
     if(firstToday)celebrate=true;
     const pf=prMap()[S.sets.length-1];
     if(pf){note=`New personal record on ${S.sel}: ${pf.join(" and ")}.`;tick(1320)}
@@ -935,10 +964,32 @@ function sheetHTML(mode){
     <p class="key">Train on your training days to grow your streak. Miss one and it’s frozen (1 freeze a week). Miss another that week and it resets to 0.</p>
     <button class="primary" data-sk="close">${cel?"Continue":mode==="frz"||mode==="brk"?"I’ll get back to it":"Got it"}</button></div>`;
 }
-function centerRank(){setTimeout(()=>{const row=sheet.querySelector(".lrow"),cur=row&&row.querySelector(".cur");if(cur)row.scrollLeft=cur.offsetLeft-row.clientWidth/2+cur.clientWidth/2},60)}
+/* League carousel: start on your rank, keep header, dots, arrows and light colour in step while swiping */
+function initLeague(){
+  const pan=sheet.querySelector(".lspotp"),tr=pan&&pan.querySelector(".ltrack");if(!tr)return;
+  const sl=[...tr.children],dots=[...pan.querySelectorAll(".ldots i")],pos=pan.querySelector(".lpos");
+  const prev=pan.querySelector(".larr.prev"),next=pan.querySelector(".larr.next");
+  let cur=-1;
+  const paint=()=>{
+    const i=Math.max(0,Math.min(sl.length-1,Math.round(tr.scrollLeft/tr.clientWidth)));if(i===cur)return;cur=i;pan.dataset.cur=i;
+    dots.forEach((d,k)=>d.classList.toggle("on",k===i));pos.textContent=`${i+1} / ${sl.length}`;
+    pan.style.setProperty("--rc",sl[i].dataset.c);pan.classList.toggle("dim",sl[i].classList.contains("lk"));
+    prev.disabled=i===0;next.disabled=i===sl.length-1;
+  };
+  tr.scrollLeft=+pan.dataset.ri*tr.clientWidth;paint();
+  tr.addEventListener("scroll",paint,{passive:true});
+}
+/* animate the carousel ourselves: a browser smooth scroll gets cancelled by the haptic tap */
+function slideTo(tr,i){
+  const from=tr.scrollLeft,to=i*tr.clientWidth,t0=performance.now();
+  tr.style.scrollSnapType="none";
+  const step=t=>{const k=Math.min(1,(t-t0)/320);tr.scrollLeft=from+(to-from)*(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(step);else tr.style.scrollSnapType=""};
+  requestAnimationFrame(step);
+}
 function openSheet(mode){
   const cel=mode===true;
   sheet.innerHTML=sheetHTML(mode);sheetOpen=true;
+  initLeague();
   sheet.classList.add("open");sheet.setAttribute("aria-hidden","false");
   wrapEl.inert=true;document.body.style.overflow="hidden";
   if(mode==="frz"||mode==="brk"){if(NATIVE)nat("haptic","medium").catch(()=>{})}
@@ -948,7 +999,6 @@ function openSheet(mode){
     const num=sheet.querySelector(".sknum"),bar=sheet.querySelector("[data-w]");
     setTimeout(()=>{num.textContent=num.dataset.to;num.classList.add("bump");bar.style.width=bar.dataset.w+"%"},650);
   }
-  if(mode==="ach")centerRank();
   setTimeout(()=>{const b=sheet.querySelector(".primary");if(b)b.focus({preventScroll:true});const c=sheet.querySelector(".skcard");if(c)c.scrollTop=0},50);
 }
 function closeSheet(){
@@ -968,7 +1018,10 @@ sheet.addEventListener("click",ev=>{
     sheet.innerHTML=sheetHTML(false);const c2=sheet.querySelector(".skcard");if(c2)c2.scrollTop=y;
     render();return;
   }
-  if(ev.target.closest("[data-sk=ach]")){tick(600);sheet.innerHTML=achHTML();const c=sheet.querySelector(".skcard");if(c)c.scrollTop=0;centerRank();return}
+  if(ev.target.closest("[data-sk=share]")){tick(600);shareRank().then(r=>{if(r==="downloaded")toast("Rank card downloaded")}).catch(()=>toast("Couldn’t create the rank card."));return}
+  if(ev.target.closest("[data-sk=ach]")){tick(600);sheet.innerHTML=achHTML();initLeague();const c=sheet.querySelector(".skcard");if(c)c.scrollTop=0;return}
+  const ln=ev.target.closest("[data-sk=lnav]");
+  if(ln){const pan=ln.closest(".lspotp"),tr=pan.querySelector(".ltrack"),n=tr.children.length,i=Math.max(0,Math.min(n-1,+pan.dataset.cur+(+ln.dataset.v)));slideTo(tr,i);tick(600);return}
   if(ev.target===sheet||ev.target.closest("[data-sk=close]")){tick(600);closeSheet()}
 });
 /* rank chip in the header opens Achievements */
@@ -987,9 +1040,128 @@ function checkAlerts(){
 render=function(){
   _render();
   if(locked)return;
+  nativeSync();
   if(celebrate){celebrate=false;pendingUnlock=checkUnlocks();setTimeout(()=>openSheet(true),350);return}
   checkAlerts();
 };
+
+/* ---------- Backup reminder (Workouts tab): weekly nudge once you have real data ---------- */
+function bkCard(){
+  const L=S.set.lastBk||0,now=Date.now();
+  if(S.sets.length<10||now-L<7*864e5||(S.set.bkSnooze||0)>now)return "";
+  const ago=L?Math.floor((now-L)/864e5)+" days ago":"never";
+  return `<div class="bkc"><div><b>Back up your workouts</b><span>Last backup: ${ago}. Your data is stored only on this ${NATIVE?"phone":"device"}.</span></div><div class="btns"><button class="chip next" data-a="export">Back up now</button><button class="chip" data-a="bklater">Later</button></div></div>`;
+}
+
+/* ---------- Progression hint: double progression. Add reps until every set at your top weight
+   reaches the top of the range (8 for heavy sets, 12 for lighter ones), then add weight. ---------- */
+function nextHint(e){
+  const prev=sessions(e).filter(x=>x.d!==today),last=prev[prev.length-1];if(!last)return null;
+  const top=Math.max(...last.sets.map(s=>s.w)),at=last.sets.filter(s=>s.w===top);
+  const first=at[0].r,lo=Math.min(...at.map(s=>s.r)),goal=first<8?8:12;
+  if(top>0&&lo>=goal)return {w:Math.round((top+(top>=20?2.5:1))*10)/10,r:goal===8?5:8,why:`You hit ${goal}+ reps on every set at ${top} kg. Time to go heavier.`};
+  return {w:top,r:first+1,why:"Beat last time: one more rep on your first set."};
+}
+function hintHTML(e){
+  const h=nextHint(e);if(!h)return "";
+  return `<div class="hint"><span><b>🎯 Today: ${h.w?h.w+" kg × ":""}${h.r}${h.w?"":" reps"}</b><small>${h.why}</small></span><button class="chip sm" data-a="hint" data-v="${h.w}:${h.r}">Use</button></div>`;
+}
+
+/* ---------- Body weight (Progress tab) ---------- */
+function bwCard(){
+  const e=[...S.bw].sort((a,b)=>a.d<b.d?-1:1),last=e[e.length-1];
+  const m=e.filter(x=>x.d>=ymd(new Date(Date.now()-30*864e5))),ch=last&&m.length>1?Math.round((last.kg-m[0].kg)*10)/10:null;
+  let chart="";
+  if(e.length>1){
+    const v=e.slice(-30),W=300,H=70,ys=v.map(x=>x.kg),mx=Math.max(...ys),mn=Math.min(...ys),r=mx-mn||1;
+    const pts=v.map((x,i)=>(i/(v.length-1)*(W-12)+6).toFixed(1)+","+(H-8-(x.kg-mn)/r*(H-16)).toFixed(1)).join(" ");
+    chart=`<svg class="bwc" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><div class="bwax"><span>${dl(v[0].d)}</span><span>${mn}–${mx} kg</span><span>${dl(v[v.length-1].d)}</span></div>`;
+  }
+  return `<div class="card bwcard"><div class="head"><h2>Body weight</h2>${last?`<span class="delta">${last.kg} kg${ch!==null?` · ${ch>0?"+":""}${ch} in 30 days`:""}</span>`:""}</div>
+  ${chart||`<p class="meta">${last?"Log again on another day to see your trend.":"Log your weight to track it over time."}</p>`}
+  <div class="bwrow"><input id="bwi" type="number" inputmode="decimal" min="20" max="400" step="0.1" placeholder="${last?last.kg+" kg":"Weight in kg"}" aria-label="Body weight in kg"><button class="primary add" data-a="bwlog">Log</button></div>
+  ${last&&last.d===today?`<button class="link" data-a="bwdel">Remove today’s entry</button>`:""}</div>`;
+}
+
+/* ---------- Rest timer: starts after each set; vibrates when done. The iPhone app also schedules
+   a notification, so it still alerts you when the phone is locked. ---------- */
+let restEnd=0,restT=0;
+const restEl=document.createElement("div");
+restEl.id="rtimer";restEl.className="rtimer";restEl.setAttribute("role","timer");
+restEl.innerHTML=`<span>Rest</span><b>0:00</b><button data-r="-15" aria-label="15 seconds less">−15</button><button data-r="15" aria-label="15 seconds more">+15</button><button data-r="x">Skip</button>`;
+document.body.appendChild(restEl);
+const restB=restEl.querySelector("b"),mmss=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+function restPaint(){
+  const left=Math.ceil((restEnd-Date.now())/1000);
+  if(left>0){restB.textContent=mmss(left);restEl.classList.add("on");return}
+  if(restEnd){tick(1320);if(NATIVE)nat("haptic","success").catch(()=>{});toast("Rest over. Next set!")}
+  restEnd=0;clearInterval(restT);restT=0;restEl.classList.remove("on");
+}
+function restStart(sec){
+  restEnd=sec>0?Date.now()+sec*1000:0;
+  if(NATIVE)nat("rest",String(sec>0?sec:0)).catch(()=>{});
+  clearInterval(restT);restT=restEnd?setInterval(restPaint,1000):0;
+  if(restEnd)restPaint();else restEl.classList.remove("on");
+}
+restEl.addEventListener("click",e=>{
+  const b=e.target.closest("[data-r]");if(!b)return;tick(600);
+  const left=b.dataset.r==="x"?0:Math.ceil((restEnd-Date.now())/1000)+(+b.dataset.r);
+  restStart(left>0?left:0);
+});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&restEnd)restPaint()});
+
+/* ---------- Shareable rank card (1080×1350 PNG) ---------- */
+function badgeSVG(r,sz){return rankBadge(r,sz).replace(/^[\s\S]*?<svg /,'<svg xmlns="http://www.w3.org/2000/svg" ').replace(/<\/span>\s*$/,"")}
+function loadImg(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src})}
+async function shareRank(){
+  const P=progressData(),st=P.st,W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;
+  const x=c.getContext("2d"),g=x.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#2A2050");g.addColorStop(.55,"#15112A");g.addColorStop(1,"#0B0816");x.fillStyle=g;x.fillRect(0,0,W,H);
+  const sg=x.createLinearGradient(0,0,0,760);sg.addColorStop(0,"rgba(255,248,220,.45)");sg.addColorStop(1,"rgba(255,240,200,0)");
+  x.fillStyle=sg;x.beginPath();x.moveTo(470,0);x.lineTo(610,0);x.lineTo(920,760);x.lineTo(160,760);x.closePath();x.fill();
+  const fl=x.createRadialGradient(540,700,10,540,700,300);fl.addColorStop(0,P.rank.c+"AA");fl.addColorStop(1,P.rank.c+"00");
+  x.fillStyle=fl;x.beginPath();x.ellipse(540,700,340,110,0,0,Math.PI*2);x.fill();
+  const img=await loadImg("data:image/svg+xml;charset=utf-8,"+encodeURIComponent(badgeSVG(P.rank,560)));
+  x.save();x.shadowColor="rgba(0,0,0,.55)";x.shadowBlur=40;x.shadowOffsetY=20;x.drawImage(img,260,140,560,560);x.restore();
+  const T=(t,cx,y,sz,col,sw,al)=>{x.font=`italic 900 ${sz}px "Arial Black","Helvetica Neue",Helvetica,sans-serif`;x.textAlign=al||"center";x.lineJoin="round";
+    if(sw){x.lineWidth=sw;x.strokeStyle="#0B0816";x.strokeText(t,cx,y)}x.fillStyle=col;x.fillText(t,cx,y)};
+  T(P.label.toUpperCase(),540,830,104,"#fff",20);
+  T(fmt(P.xp)+" XP",540,910,52,"#FFD54A",12);
+  [[st.n,"DAY STREAK"],[st.best,"BEST STREAK"],[st.have.size,"WORKOUT DAYS"]].forEach(([v,l],i)=>{
+    const cx=200+i*340;x.fillStyle="rgba(255,255,255,.08)";x.beginPath();x.roundRect(cx-150,990,300,180,28);x.fill();
+    T(String(v),cx,1095,80,"#fff",14);x.font="700 26px -apple-system,Helvetica,sans-serif";x.fillStyle="#C9C2E8";x.textAlign="center";x.fillText(l,cx,1140);
+  });
+  T("IRON LOG",540,1270,44,"#fff",10);
+  if(S.prof.name){x.font="600 30px -apple-system,Helvetica,sans-serif";x.fillStyle="#9F98BE";x.textAlign="center";x.fillText(S.prof.name,540,1310)}
+  if(NATIVE)return nat("shareImage",c.toDataURL("image/png").split(",")[1]);
+  const blob=await new Promise(r=>c.toBlob(r,"image/png")),f=new File([blob],"iron-log-rank.png",{type:"image/png"});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"My Iron Log rank"});return "shared"}}catch(e){if(e&&e.name==="AbortError")return "cancel"}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="iron-log-rank.png";document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return "downloaded";
+}
+
+/* ---------- iPhone app: keep streak reminders and the home screen widget up to date ---------- */
+let natSig="",embSig="";
+function weekStates(st){
+  const mon=new Date(today+"T00:00:00");mon.setDate(mon.getDate()-wdi(today));
+  return [0,1,2,3,4,5,6].map(i=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const k=ymd(d);
+    return st.have.has(k)?"on":st.frozen.has(k)?"frz":st.missed.has(k)?"miss":!st.days.has(i)?"rest":k>=today?"todo":"off"});
+}
+function nativeSync(){
+  if(!NATIVE)return;
+  const st=streakData(),P=progressData();
+  const snap=JSON.stringify({day:today,n:st.n,best:st.best,done:st.done,due:st.due,risk:st.risk,frozen:st.frozenNow,
+    rank:P.label,xp:P.xp,pct:Math.round(P.pct),next:P.nextLabel,toNext:P.toNext,week:weekStates(st),
+    remind:!!S.set.remind,hour:+S.set.rhour||19,days:[...st.days]});
+  if(snap!==natSig){natSig=snap;nat("sync",snap).catch(()=>{})}
+  if(P.rank.n!==embSig){
+    embSig=P.rank.n;
+    loadImg("data:image/svg+xml;charset=utf-8,"+encodeURIComponent(badgeSVG(P.rank,240))).then(i=>{
+      const c=document.createElement("canvas");c.width=c.height=240;c.getContext("2d").drawImage(i,0,0,240,240);
+      return nat("emblem",c.toDataURL("image/png").split(",")[1]);
+    }).catch(()=>{embSig=""});
+  }
+}
 
 render();
 
