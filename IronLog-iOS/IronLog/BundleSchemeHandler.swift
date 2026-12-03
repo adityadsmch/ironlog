@@ -17,7 +17,7 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
 
         let file = root.appendingPathComponent(String(path.dropFirst())).standardizedFileURL
         // Never serve anything outside the Web folder.
-        guard file.path.hasPrefix(root.standardizedFileURL.path),
+        guard file.path.hasPrefix(root.standardizedFileURL.path + "/"),
               let data = try? Data(contentsOf: file) else {
             let notFound = HTTPURLResponse(url: url, statusCode: 404, httpVersion: "HTTP/1.1", headerFields: nil)!
             task.didReceive(notFound)

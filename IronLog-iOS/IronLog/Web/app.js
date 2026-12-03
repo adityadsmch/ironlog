@@ -51,10 +51,37 @@ function seed(){
 }
 function fresh(){return {sets:seed(),tp:JSON.parse(JSON.stringify(DEF)),cg:{},nav:"home",cur:"Push A",sel:"",mf:"All",eq:"All",pt:"All",bm:{},tab:"log"}}
 function load(){try{const v=localStorage.getItem("ironlog");if(v)return JSON.parse(v)}catch(e){}return null}
-function persist(){try{localStorage.setItem("ironlog",JSON.stringify(S))}catch(e){}}
+/* the automated tests open the app with ?test: nothing is ever saved in that mode */
+const TESTMODE=/[?&]test(&|$)/.test(location.search);
+function persist(){if(TESTMODE)return;try{localStorage.setItem("ironlog",JSON.stringify(S))}catch(e){}}
 const AVIKEYS=["dumbbell","kettlebell","flame","bolt","trophy","pulse","mountain","run"];
 const OLDICON0={"💪":"dumbbell","🏋️":"dumbbell","🔥":"flame","🦾":"bolt","🏃":"run","🧘":"pulse","⚡":"bolt","🐯":"trophy"};
+/* Saved data and imported backup files are untrusted input: strip characters that could inject HTML
+   (< > " & `) from every string and key, keep numbers as numbers, and allow only a real image data URL as the photo. */
+const PHOTO_RE=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+function scrub(v,depth){
+  if(depth>8)return null;
+  if(typeof v==="string")return v.replace(/[<>"&`]/g,"");
+  if(typeof v==="number")return isFinite(v)?v:0;
+  if(typeof v==="boolean"||v===null)return v;
+  if(Array.isArray(v))return v.map(x=>scrub(x,depth+1));
+  if(typeof v==="object"){const o={};for(const k of Object.keys(v)){if(k==="__proto__"||k==="constructor"||k==="prototype")continue;o[scrub(k,depth+1)]=scrub(v[k],depth+1)}return o}
+  return null;
+}
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const isDay=k=>typeof k==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(k);
 function norm(o){
+  const photo=o&&o.prof&&typeof o.prof.photo==="string"&&PHOTO_RE.test(o.prof.photo)?o.prof.photo:null;
+  o=scrub(o&&typeof o==="object"?o:{},0);
+  o.prof=o.prof&&typeof o.prof==="object"?o.prof:{};
+  if(photo)o.prof.photo=photo;else delete o.prof.photo;
+  o.sets=(Array.isArray(o.sets)?o.sets:[]).filter(x=>x&&isDay(x.d)&&typeof x.e==="string"&&x.e).map(x=>({d:x.d,e:x.e,w:Math.max(0,num(x.w)),r:Math.max(0,Math.round(num(x.r)))}));
+  if(Array.isArray(o.bw))o.bw=o.bw.filter(x=>x&&isDay(x.d)&&num(x.kg)>0).map(x=>({d:x.d,kg:num(x.kg)}));
+  if(Array.isArray(o.meas))o.meas=o.meas.filter(x=>x&&isDay(x.d)).map(x=>{const m={d:x.d};Object.keys(x).forEach(k=>{if(k!=="d"&&num(x[k])>0)m[k]=num(x[k])});return m});
+  if(o.tp&&typeof o.tp==="object"&&!Array.isArray(o.tp))Object.keys(o.tp).forEach(k=>{o.tp[k]=(Array.isArray(o.tp[k])?o.tp[k]:[]).filter(x=>typeof x==="string"&&x)});else delete o.tp;
+  ["goalW","goal","age","height","weight"].forEach(k=>{if(o.prof[k]!==undefined&&o.prof[k]!=="")o.prof[k]=num(o.prof[k])||""});
+  if(o.prof.goalBy&&!isDay(o.prof.goalBy))delete o.prof.goalBy;
+  if(o.prof.goalStart&&!(isDay(o.prof.goalStart.d)&&num(o.prof.goalStart.kg)>0))delete o.prof.goalStart;
   o.sets=o.sets||[];o.tp=o.tp||JSON.parse(JSON.stringify(DEF));o.cg=o.cg||{};o.bm=o.bm||{};
   o.mf=o.mf||"All";o.bwr=["1m","3m","6m","all"].includes(o.bwr)?o.bwr:"1m";o.ptab=["mus","ex","bw"].includes(o.ptab)?o.ptab:"mus";o.eq=o.eq||"All";o.pt=o.pt||"All";o.pr=o.pr||"w";o.pg=o.pg||"All";o.ps=["recent","up","down","stall"].includes(o.ps)?o.ps:"recent";o.pmf=o.pmf||"All";o.peq=o.peq||"All";o.tab=["log","hist","prog"].includes(o.tab)?o.tab:"log";o.sel=o.sel||"";
   o.nav=o.nav||"home";o.cur=o.cur||o.tpl||Object.keys(o.tp)[0]||"";
@@ -62,6 +89,10 @@ function norm(o){
   if(!AVIKEYS.includes(o.prof.icon))o.prof.icon=OLDICON0[o.prof.icon]||"dumbbell";
   o.meas=o.meas||[];o.bw=Array.isArray(o.bw)?o.bw:[];
   o.set=Object.assign({haptic:true,sound:false,theme:"light",cal:"heat",rest:90,remind:true,rhour:19},o.set||{});
+  ["cg","bm"].forEach(k=>{if(!o[k]||typeof o[k]!=="object"||Array.isArray(o[k]))o[k]={}});
+  const okDays=d=>Array.isArray(d)?[...new Set(d.map(x=>parseFloat(x)).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))].sort((a,b)=>a-b):[];
+  if(Array.isArray(o.set.dayLog))o.set.dayLog=o.set.dayLog.filter(x=>x&&(x.from===""||isDay(x.from))&&okDays(x.days).length).map(x=>({from:x.from,days:okDays(x.days)}));
+  o.set.rest=Math.max(0,num(o.set.rest));o.set.rhour=Math.min(21,Math.max(17,Math.round(num(o.set.rhour))||19));
   if(!Array.isArray(o.set.dayLog)||!o.set.dayLog.length)o.set.dayLog=[{from:"",days:Array.isArray(o.set.days)&&o.set.days.length?o.set.days:[0,1,3,4]}];
   if(!o.tp[o.cur]||(o.nav==="ex"&&!o.sel))o.nav=o.tp[o.cur]?"tpl":"home";
   return o;
@@ -262,7 +293,9 @@ function setTrainDays(days){
 const wdi=k=>(new Date(k+"T00:00:00").getDay()+6)%7;
 const wkKey=k=>{const x=new Date(k+"T00:00:00");x.setDate(x.getDate()-wdi(k));return ymd(x)};
 const DNAME=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
-function streakData(){
+const _today=()=>today;
+function streakData(at){
+  const today=at||_today();
   const have=new Set(S.sets.map(s=>s.d)),ds=[...have].sort(),days=new Set(trainDays()),sets={};
   const onAt=k=>{const d=daysAt(k);return (sets[d]||(sets[d]=new Set(d))).has(wdi(k))};
   const frozen=new Set(),missed=new Set(),used={};
@@ -1407,6 +1440,8 @@ function nativeSync(){
   }
 }
 
+/* read-only hook for /tests/ (no eval needed, so the Content Security Policy can stay strict) */
+if(TESTMODE)window.IronTest={get S(){return S},set S(v){S=v},today,ymd,norm,blank,setTrainDays,perfectWeeks,progressData,streakData,stalled,sessions,bwAvg,bwRate,goalInfo,RANKS};
 render();
 
 if(!NATIVE&&"serviceWorker" in navigator){

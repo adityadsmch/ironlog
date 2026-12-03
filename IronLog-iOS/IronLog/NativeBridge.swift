@@ -98,7 +98,10 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
               let name = obj["name"], let json = obj["json"] else {
             return reply(nil, "bad backup payload")
         }
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        // Only a plain .json file name, written inside the temp folder (never a path such as "../x").
+        let safe = (name as NSString).lastPathComponent
+        guard !safe.isEmpty, safe.hasSuffix(".json"), safe != ".json" else { return reply(nil, "bad file name") }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(safe)
         do {
             try json.write(to: file, atomically: true, encoding: .utf8)
         } catch {

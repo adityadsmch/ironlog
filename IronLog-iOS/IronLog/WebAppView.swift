@@ -49,10 +49,12 @@ struct WebAppView: UIViewRepresentable {
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             guard let url = action.request.url else { return decisionHandler(.cancel) }
-            if url.scheme == BundleSchemeHandler.scheme || url.scheme == "about" || url.scheme == "blob" {
+            let scheme = url.scheme?.lowercased() ?? ""
+            if scheme == BundleSchemeHandler.scheme || scheme == "about" || scheme == "blob" {
                 decisionHandler(.allow)
             } else {
-                UIApplication.shared.open(url)
+                // Only real web and mail links open outside the app; other schemes (tel:, sms:, other apps) are ignored.
+                if ["https", "http", "mailto"].contains(scheme) { UIApplication.shared.open(url) }
                 decisionHandler(.cancel)
             }
         }
