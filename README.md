@@ -72,3 +72,15 @@ account system, so that is replaced by backup files. Everything else is the same
 iPhone and Mac (Mac Catalyst), with Face ID / Touch ID lock, native share sheet and haptics.
 Open `IronLog-iOS/IronLog.xcodeproj` in Xcode and press ⌘R. See `IronLog-iOS/README.md` for details.
 The web files the app bundles live in `IronLog-iOS/IronLog/Web/`.
+
+## Android app (APK)
+
+`IronLog-Android/` wraps the same web files in a full-screen, offline Android WebView (Android 7.0+).
+Build it on a Mac with JDK 17 and the Android SDK (platform 34, build-tools 34.0.0) installed:
+
+    IronLog-Android/build.sh
+
+The signed APK is written to `IronLog-Android/build/IronLog.apk`. The signing key is kept outside the repo in
+`~/Library/Android/ironlog-release.jks` (password in `ironlog-keystore.pass` next to it). Back both up: updates
+must be signed with the same key, or Android won't install them over the old version. Raise `VERSION_CODE`
+for each new build, e.g. `VERSION_CODE=2 VERSION_NAME=1.1 IronLog-Android/build.sh`.

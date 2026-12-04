@@ -551,7 +551,7 @@ function pDetail(st){
   const e1=Math.max(...latest.sets.map(s=>s.w*(1+s.r/30)));
   const bars=shown.map(x=>`<div class="bar${x.vol>=bm?" ok":""}"><i style="height:${x.vol/scale*100}%"></i></div>`).join("");
   const lbls=shown.map(x=>`<span>${dl(x.d)}<br>${fmt(x.vol)}</span>`).join("");
-  const line=bm?`<div class="bm" style="bottom:${bm/scale*100}%"></div>`:"";
+  const line=bm?`<div class="bm" style="bottom:${bm/scale*100}%"><span class="bml">Benchmark ${fmt(bm)} kg</span></div>`:"";
   const sel=t=>cfg.t===t?" selected":"";
   return `<div class="pdet">
       ${st.stalled?`<p class="stall">⚠️ <b>Stalled:</b> your last 3 sessions didn’t beat your best weight, volume or reps. Try one more rep per set, a different rep range, or a lighter deload week.</p>`:""}
@@ -587,24 +587,23 @@ function progRows(){
       <span class="pn"><b>${hl(e)}${st.stalled?` <span class="stl">Stalled</span>`:""}</b><span class="v">${dl(latest.d)} · ${fmt(latest.vol)} kg</span></span>
       ${spark(st.ses,cls)}${badge}<span class="chev" aria-hidden="true">›</span></button>${open?pDetail(st):""}</div>`;
   }).join("");
-  const sorts=Object.keys(PSORT).map(k=>`<button class="chip sm" data-a="psort" data-v="${k}" aria-pressed="${k===srt}">${PSORT[k]}</button>`).join("");
   const fl=[q?`“${esc(pq.trim())}”`:"",mf!=="All"?mf:"",eq!=="All"?EQN[eq]:""].filter(Boolean).join(" · ");
   const sum=(q||filt)?`<p class="meta psum">${stats.length} result${stats.length===1?"":"s"} for ${fl}${none.length?` · ${none.length} not logged yet`:""}${filt?` · <button class="link blue pclr" data-a="pfclr">Clear filters</button>`:""}</p>`
     :stats.length?`<p class="meta psum"><span class="up">${above} above</span> · <span class="down">${below} below</span> benchmark${nst?` · <span class="stl">${nst} stalled</span>`:""}${none.length?` · ${none.length} not logged`:""}</p>`:"";
   const rest=none.length?`<details class="pnone"${q||filt?" open":""}><summary>Not logged yet (${none.length})</summary><p class="v">${none.join(", ")}</p></details>`:"";
   const empty=(q||filt)?`<p class="empty">No logged exercise matches ${fl}.</p>`:`<p class="empty">Log a set to start tracking your exercises.</p>`;
-  return `${sum}<div class="tpls psort" role="group" aria-label="Sort exercises">${sorts}</div>
-  <div class="pscroll">${rows||(none.length&&(q||filt)?"":empty)}${rest}
-  ${stats.length?`<p class="key">Tap an exercise to see its chart and benchmark.</p>`:""}</div>`;
+  return `${sum}${rows||(none.length&&(q||filt)?"":empty)}${rest}
+  ${stats.length?`<p class="key">Tap an exercise to see its chart and benchmark.</p>`:""}`;
 }
 function progCards(){
-  return `<div class="card plist"><div class="head"><h2>Exercises</h2></div>
+  const sel=(k,cur,opts,label)=>`<label class="psel"><span>${label}</span><select data-sel="${k}" aria-label="${label}">${opts.map(([v,l])=>`<option value="${v}"${v===cur?" selected":""}>${l}</option>`).join("")}</select></label>`;
+  return `<div class="card plist"><div class="ptool">
   <div class="psearch"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
     <input id="psq" type="search" inputmode="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Search exercises" value="${esc(pq)}" aria-label="Search exercises">
     ${pq?`<button class="psx" data-a="pqclr" aria-label="Clear search">×</button>`:""}</div>
   <div class="tpls pfil" role="group" aria-label="Muscle group">${["All",...Object.keys(LIB),"Other"].map(g=>`<button class="chip sm" data-a="pmf" data-v="${g}" aria-pressed="${g===(S.pmf||"All")}">${g==="All"?"All muscles":g}</button>`).join("")}</div>
-  <div class="tpls pfil" role="group" aria-label="Equipment">${["All",...Object.keys(EQN)].map(k=>`<button class="chip sm" data-a="peq" data-v="${k}" aria-pressed="${k===(S.peq||"All")}">${k==="All"?"Any equipment":EQN[k]}</button>`).join("")}</div>
-  <div id="prows">${progRows()}</div></div>`;
+  <div class="psels">${sel("peq",S.peq||"All",[["All","Any"],...Object.keys(EQN).map(k=>[k,EQN[k]])],"Equipment")}${sel("psort",S.ps||"recent",Object.keys(PSORT).map(k=>[k,PSORT[k]]),"Sort")}</div>
+  </div><div id="prows">${progRows()}</div></div>`;
 }
 
 /* Progress is split into three tabs so each part gets the whole screen; swipe left/right to switch */
@@ -630,6 +629,8 @@ const ICONS=Object.keys(AVI);
 const MEAS=[["neck","Neck"],["shoulders","Shoulders"],["chest","Chest"],["waist","Waist"],["hips","Hips"],["armR","Arm (R)"],["armL","Arm (L)"],["thighR","Thigh (R)"],["thighL","Thigh (L)"],["calfR","Calf (R)"],["calfL","Calf (L)"]];
 /* native iOS shell: window.webkit.messageHandlers.ironlog is injected by the Swift app (Face ID, share sheet, haptics) */
 const NATIVE=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.ironlog);
+/* Android app: window.IronAndroid saves files through the system "Save to" picker (WebView has no downloads or share sheet) */
+const ANDROID=!NATIVE&&!!window.IronAndroid;
 const nat=(cmd,arg)=>window.webkit.messageHandlers.ironlog.postMessage({cmd:cmd,arg:arg||""});
 let rc=null,rsOpen=false,drawerOpen=false,locked=false,toastT=0,bt=0,ac=null,hx=null;
 try{locked=!!localStorage.getItem("ironlog-pk")}catch(e){}
@@ -649,6 +650,7 @@ function tick(f){
   if(st.haptic){
     try{
       if(NATIVE)nat("haptic",f>900?"medium":"light").catch(()=>{});
+      else if(ANDROID)IronAndroid.vibrate(f>900?30:12);
       else if(navigator.vibrate)navigator.vibrate(f>900?[12,40,12]:12);
       else{
         if(!hx){hx=document.createElement("label");hx.setAttribute("aria-hidden","true");hx.style.cssText="position:fixed;left:-99px;top:0;opacity:0;pointer-events:none";hx.innerHTML='<input type="checkbox" switch tabindex="-1">';document.body.appendChild(hx)}
@@ -674,6 +676,7 @@ else if(navigator.storage&&navigator.storage.persist){navigator.storage.persist(
 async function exportBackup(){
   const json=JSON.stringify(S,null,1),name="iron-log-backup-"+today+".json";
   if(NATIVE){const r=await nat("share",JSON.stringify({name:name,json:json}));if(r==="shared"){S.set.lastBk=Date.now();persist()}return r}
+  if(ANDROID){IronAndroid.saveText(name,json,"application/json");S.set.lastBk=Date.now();persist();return "saved"}
   try{
     const f=new File([json],name,{type:"application/json"});
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Iron Log backup"});S.set.lastBk=Date.now();persist();return "shared"}
@@ -836,30 +839,23 @@ function applyTheme(){
   const t=(S.set&&S.set.theme)||"light",r=document.documentElement;
   if(t==="system")delete r.dataset.theme;else r.dataset.theme=t;
   if(NATIVE)nat("theme",t).catch(()=>{});
+  else if(ANDROID)IronAndroid.theme(t);
 }
-/* size the exercise list box to the screen space left above the tab bar (measured with the page scrolled to the top) */
-function fitPScroll(){
-  const b=$(".pscroll");if(!b)return;
-  const top=b.getBoundingClientRect().top+window.scrollY,tb=$(".tabs"),bar=tb?tb.offsetHeight:60;
-  b.style.maxHeight=Math.max(260,innerHeight-top-bar-28)+"px";
-}
-addEventListener("resize",()=>fitPScroll());
 function render(){
   applyTheme();
   paintTop();
   if(locked){closeDrawer();menu.hidden=true;sbtn.hidden=true;app.innerHTML=lockView();msg="";note="";return}
   menu.hidden=false;sbtn.hidden=false;paintStreakBtn();
   const tabs=[["log","Workouts"],["hist","History"],["prog","Progress"]].map(([k,n])=>`<button class="tab" role="tab" data-a="tab" data-v="${k}" aria-selected="${S.tab===k}">${n}</button>`).join("");
-  const ps=$(".pscroll"),pst=ps?ps.scrollTop:0;
   const v=S.tab==="hist"?histView():S.tab==="prog"?progView():(S.nav==="ex"?exView():S.nav==="tpl"?tplView():homeView());
   app.innerHTML=`<div class="tabs" role="tablist">${tabs}</div>`+v;
-  const ps2=$(".pscroll");if(ps2){fitPScroll();if(pst)ps2.scrollTop=pst}
+  const tb=$(".top");if(tb)document.documentElement.style.setProperty("--toph",tb.offsetHeight+"px");
   if(drawerOpen)paintDrawer();
   msg="";note="";
 }
 
 function doAsync(a){
-  if(a==="export"){exportBackup().then(r=>{if(r==="shared")toast("Backup shared");else if(r==="downloaded")toast("Backup file downloaded");render()}).catch(()=>toast("Couldn’t create the backup file."));return true}
+  if(a==="export"){exportBackup().then(r=>{if(r==="shared")toast("Backup shared");else if(r==="downloaded")toast("Backup file downloaded");else if(r==="saved")toast("Choose where to save the backup");render()}).catch(()=>toast("Couldn’t create the backup file."));return true}
   if(a==="pkon"){pkCreate().then(()=>{toast("Passkey lock is on");render()}).catch(()=>toast("Couldn’t create a passkey in this view."));return true}
   if(a==="pkoff"){pkAsk().then(()=>{try{localStorage.removeItem("ironlog-pk")}catch(e){}toast("Passkey lock is off");render()}).catch(()=>toast("Couldn’t verify, so the lock stays on."));return true}
   if(a==="unlock"){pkAsk().then(()=>{locked=false;render()}).catch(()=>toast("Couldn’t verify your passkey. Try again."));return true}
@@ -988,7 +984,7 @@ app.addEventListener("click",onClick);dbody.addEventListener("click",onClick);
 
 /* Swipe between Progress tabs (ignored on chip rows, the chart, inputs and the exercise list's sparklines) */
 let sw0=null;
-app.addEventListener("touchstart",e=>{if(S.tab!=="prog"||e.touches.length>1||e.target.closest(".tpls,.chart,input,.pdet"))return;const t=e.touches[0];sw0={x:t.clientX,y:t.clientY}},{passive:true});
+app.addEventListener("touchstart",e=>{if(S.tab!=="prog"||e.touches.length>1||e.target.closest(".tpls,.chart,input,select,.pdet"))return;const t=e.touches[0];sw0={x:t.clientX,y:t.clientY}},{passive:true});
 app.addEventListener("touchend",e=>{
   if(!sw0)return;const t=e.changedTouches[0],dx=t.clientX-sw0.x,dy=t.clientY-sw0.y;sw0=null;
   if(Math.abs(dx)<60||Math.abs(dy)>Math.abs(dx)*.6)return;
@@ -1028,7 +1024,7 @@ const onInput=ev=>{
   const t=ev.target;
   if(t.id==="ex"){qv=t.value;const s=$("#sug");if(s)s.innerHTML=sug(qv,S.mf)}
   if(t.id==="psq"){
-    pq=t.value;const r=$("#prows");if(r){r.innerHTML=progRows();fitPScroll()}
+    pq=t.value;const r=$("#prows");if(r)r.innerHTML=progRows();
     const box=t.parentNode;let x=box.querySelector(".psx");
     if(pq&&!x){box.insertAdjacentHTML("beforeend",'<button class="psx" data-a="pqclr" aria-label="Clear search">×</button>')}
     else if(!pq&&x)x.remove();
@@ -1038,6 +1034,7 @@ app.addEventListener("input",onInput);
 
 const onChange=ev=>{
   const t=ev.target;
+  if(t.dataset.sel){const k=t.dataset.sel;if(k==="peq")S.peq=t.value;else if(k==="psort")S.ps=t.value;pOpen="";save();render();return}
   if(t.dataset.pf){
     const k=t.dataset.pf,n=parseFloat(t.value);
     S.prof[k]=k==="name"?clean(t.value).slice(0,30):k==="gender"?t.value:(n>0?n:"");
@@ -1411,6 +1408,7 @@ async function shareRank(){
   T("IRON LOG",540,1270,44,"#fff",10);
   if(S.prof.name){x.font="600 30px -apple-system,Helvetica,sans-serif";x.fillStyle="#9F98BE";x.textAlign="center";x.fillText(S.prof.name,540,1310)}
   if(NATIVE)return nat("shareImage",c.toDataURL("image/png").split(",")[1]);
+  if(ANDROID){IronAndroid.saveBase64("iron-log-rank.png",c.toDataURL("image/png").split(",")[1],"image/png");return "saved"}
   const blob=await new Promise(r=>c.toBlob(r,"image/png")),f=new File([blob],"iron-log-rank.png",{type:"image/png"});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"My Iron Log rank"});return "shared"}}catch(e){if(e&&e.name==="AbortError")return "cancel"}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="iron-log-rank.png";document.body.appendChild(a);a.click();

@@ -188,7 +188,6 @@ div.opt.dim,div.opt.dim>span:last-child{color:var(--mut)}
 .psum{margin:2px 0 10px}
 .psum .up{color:var(--good);font-weight:600}
 .psum .down{color:var(--bad);font-weight:600}
-.psort{margin-bottom:4px}
 .chip.sm{padding:6px 14px;min-height:36px;font-size:15px}
 .prow{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:.5px solid var(--line);padding:10px 0;min-height:56px;font:400 16px var(--f);color:var(--ink);cursor:pointer;text-align:left}
 .prow:active{opacity:.6}
@@ -639,9 +638,6 @@ div.opt.dim,div.opt.dim>span:last-child{color:var(--mut)}
 .gbtn .link{margin-left:auto;font-size:14px}
 .gbtn .chip.next,.bwlog .chip.next{background:var(--acc);color:var(--accT)}
 
-/* Progress > Exercises: the list scrolls in its own box; search, filters and sort stay in place */
-.pscroll{max-height:60vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px;border-top:.5px solid var(--line);border-bottom:.5px solid var(--line);mask-image:linear-gradient(180deg,#000 calc(100% - 18px),transparent);-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 18px),transparent)}
-.pscroll .key{margin-bottom:14px}
 
 /* Weight goal: highlighted card at the top of Body weight */
 .goal{margin:0 0 12px;padding:0;border:0}
@@ -718,3 +714,20 @@ div.opt.dim,div.opt.dim>span:last-child{color:var(--mut)}
 .aic.m1{color:#8B3E1A}.aic.m2{color:#6F7C8A}.aic.m3{color:#B8860B}.aic.m4{color:#1F9E94}
 [data-theme="dark"] .aic.m1{color:#E08A5C}[data-theme="dark"] .aic.m2{color:#C9D3DD}[data-theme="dark"] .aic.m3{color:#FFD24A}[data-theme="dark"] .aic.m4{color:#6FE0D6}
 .aic .avi{color:inherit}
+
+/* Progress > Exercises: search and filters stay under the top bar while the list scrolls with the page */
+.ptool{position:sticky;top:var(--toph,64px);z-index:5;margin:-4px -16px 6px;padding:8px 16px 6px;background:var(--card);border-radius:16px 16px 0 0;box-shadow:0 6px 8px -8px rgba(0,0,0,.25)}
+.ptool .psearch{margin-top:0}
+.ptool .pfil{margin-bottom:4px}
+.psels{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.psel{display:flex;flex-direction:row!important;align-items:center;gap:6px;min-height:36px;padding:0 4px 0 12px;border-radius:10px;background:var(--fill);font:500 13px var(--f);color:var(--mut)}
+.psel select{flex:1;min-width:0;height:36px;border:0;background:none;font:600 14px var(--f);color:var(--ink);text-align:right;padding-right:4px}
+.psum{margin:10px 0 2px}
+.prow{min-height:58px}
+/* exercise chart: slimmer bars, labelled benchmark line */
+.pdet .chart{justify-content:center}
+.pdet .bar{flex:0 1 44px}
+.pdet .lbls{justify-content:center}
+.pdet .lbls span{flex:0 1 44px}
+.pdet .bm{border-top-color:#F08C00;opacity:1}
+.bml{position:absolute;right:0;top:-17px;padding:0 4px;border-radius:4px;font:600 11px var(--f);color:#E8590C;background:var(--card)}
