@@ -731,3 +731,30 @@ div.opt.dim,div.opt.dim>span:last-child{color:var(--mut)}
 .pdet .lbls span{flex:0 1 44px}
 .pdet .bm{border-top-color:#F08C00;opacity:1}
 .bml{position:absolute;right:0;top:-17px;padding:0 4px;border-radius:4px;font:600 11px var(--f);color:#E8590C;background:var(--card)}
+
+/* Add exercise popup */
+.addbtn{margin-top:12px}
+.axcard{text-align:left;max-height:88vh;padding-top:18px}
+.axhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.axhead b{display:block;font:800 22px var(--f);color:var(--ink)}
+.axhead span{font:400 13px var(--f);color:var(--mut)}
+.axhead .skx{position:static;flex:0 0 auto}
+.axrow{margin-bottom:8px}
+.axcard .tpls{margin-bottom:4px}
+.axlist{max-height:none;margin-top:8px}
+.axcard .err{margin:6px 0}
+.axrow{display:flex;flex-direction:row;gap:8px;align-items:stretch}
+.axrow input{flex:1;min-width:0}
+.axcard .axrow .primary{flex:0 0 auto;width:auto;margin:0;padding:0 20px;background:var(--acc);color:var(--accT);box-shadow:none;border-radius:12px}
+
+/* bodyweight exercise note on the exercise screen */
+.bwnote{margin:-4px 0 10px;font:400 13px/1.35 var(--f);color:var(--mut)}
+
+/* Last best note above "Add set" */
+.lbest{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 8px;font:400 13px/1.35 var(--f);color:var(--mut)}
+.lbest b{color:var(--ink);font-weight:600}
+.lbest i{font-style:normal}
+.lbest em{flex:0 0 auto;font:700 12px var(--f);font-style:normal;padding:2px 8px;border-radius:10px}
+.lbest em:empty{display:none}
+.lbest em.up{color:var(--good);background:color-mix(in srgb,var(--good) 14%,transparent)}
+.lbest em.eq{color:var(--mut);background:var(--fill)}

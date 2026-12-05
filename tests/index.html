@@ -176,6 +176,18 @@ document.getElementById("app").addEventListener("load",()=>{
     const ok="data:image/jpeg;base64,/9j/4AAQSkZJRg==";
     eq(T.norm({prof:{photo:ok}}).prof.photo,ok,"a real photo is kept");
   });
+  run("Bodyweight exercises count body weight in volume",()=>{
+    T.S=T.norm(T.blank("log"));const S=T.S;
+    S.bw=[{d:"2026-01-01",kg:80},{d:"2026-03-01",kg:70}];T.bwDirty();
+    const set=(e,w,r,d)=>({d:d||"2026-02-01",e,w,r});
+    eq(Math.round(T.vol([set("Push-Up",0,10)])),512,"push-up: 64% of 80 kg x 10");
+    eq(Math.round(T.loadOf(set("Pull-Up",10,5))),86,"pull-up: 95% of 80 + 10 kg");
+    eq(Math.round(T.loadOf(set("Assisted Pull-Up",30,5))),46,"assisted: 95% of 80 - 30 kg");
+    eq(Math.round(T.loadOf(set("Pull-Up",0,5,"2026-03-05"))),67,"uses the body weight logged on or before that day");
+    eq(T.loadOf(set("Plank",0,1)),0,"timed holds never count");
+    eq(T.loadOf(set("Bench Press",60,5)),60,"barbell lifts unchanged");
+    S.set.bwvol=false;eq(T.vol([set("Push-Up",0,10)]),0,"setting off: body weight not counted");
+  });
   run("XP: +10 per workout day, +1 per set, +15 per PR",()=>{
     T.S=T.norm(T.blank("log"));
     const S=T.S;

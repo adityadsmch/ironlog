@@ -164,7 +164,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         web.evaluateJavascript(
-            "(function(){try{if(sheetOpen){closeSheet();return 1}if(drawerOpen){if(dpage){dpage='';paintDrawer();return 1}closeDrawer();return 1}"
+            "(function(){try{if(addOpen){addOpen=false;qv='';render();return 1}if(sheetOpen){closeSheet();return 1}if(drawerOpen){if(dpage){dpage='';paintDrawer();return 1}closeDrawer();return 1}"
             + "if(S.tab==='log'&&S.nav!=='home'){S.nav=S.nav==='ex'?'tpl':'home';render();return 1}}catch(e){}return 0})()",
             v -> { if (!"1".equals(v)) MainActivity.super.onBackPressed(); });
     }
