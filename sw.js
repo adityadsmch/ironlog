@@ -1,6 +1,6 @@
 /* Iron Log service worker: network-first so updates show up right away; the cache is only the offline fallback.
    Bump CACHE when the file list changes. */
-const CACHE="iron-log-v11";
+const CACHE="iron-log-v12";
 const ASSETS=["./","index.html","styles.css","app.js","manifest.webmanifest","icons/icon.svg","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","icons/apple-touch-icon.png","icons/favicon-32.png"];
 
 self.addEventListener("install",e=>{

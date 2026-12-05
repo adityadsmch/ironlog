@@ -875,3 +875,9 @@ body{background:var(--bg)}
 .hl i.h1{background:color-mix(in srgb,var(--lime2) 22%,transparent)}.hl i.h2{background:color-mix(in srgb,var(--lime2) 45%,transparent)}
 .hl i.h3{background:color-mix(in srgb,var(--lime2) 70%,transparent)}.hl i.h4{background:var(--lime2)}
 .calfoot{margin-top:12px}
+
+/* dark = one neon palette on every tab (red --bad kept for warnings) */
+:root[data-theme="dark"]{--good:#C6FF3D;--stk:#C6FF3D;--stkT:#0B0E05;--stkGlow:rgba(198,255,61,.45);--flame:#C6FF3D;--flameGlow:rgba(198,255,61,.5)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--good:#C6FF3D;--stk:#C6FF3D;--stkT:#0B0E05;--stkGlow:rgba(198,255,61,.45);--flame:#C6FF3D;--flameGlow:rgba(198,255,61,.5)}}
+:root[data-theme="dark"] .stats div{background:var(--lime);color:var(--limeT)}:root[data-theme="dark"] .stats span{color:var(--limeT);opacity:.7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stats div{background:var(--lime);color:var(--limeT)}:root:not([data-theme="light"]) .stats span{color:var(--limeT);opacity:.7}}
