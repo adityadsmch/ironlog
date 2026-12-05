@@ -168,7 +168,7 @@ function prMap(){
   const best={},out={};
   order.forEach(({s,i})=>{
     const L=loadOf(s),b=best[s.e]||(best[s.e]={w:0,m:0,n:0}),m=L*(1+s.r/30),f=[];
-    if(b.n){if(L>b.w+1e-9)f.push("Weight PR");if(m>b.m+1e-9)f.push("1RM PR")}
+    if(b.n){if(L>b.w+1e-9)f.push("Weight PR");if(m>b.m+1e-9)f.push("Strength PR")}
     b.w=Math.max(b.w,L);b.m=Math.max(b.m,m);b.n++;
     if(f.length)out[i]=f;
   });
@@ -195,7 +195,7 @@ function homeView(){
     const sub=`${ex.length} exercise${ex.length===1?"":"s"}${ld?" · "+(ld===today?"today":"last "+dl(ld)):""}`;
     return `<button class="exrow" data-a="opentpl" data-v="${t}"><span><b>${t}</b><br><span class="v">${sub}</span></span><span class="v">${ld?fmt(vol(ss.filter(s=>s.d===ld)))+" kg ":""}›</span></button>`;
   }).join("")||`<p class="empty">No workouts yet. Tap Edit split to add one.</p>`;
-  return streakCard()+bkCard()+`<div class="head"><h2 class="title">Workouts</h2><button class="link blue" data-a="edit">${edit?"Done":"Edit split"}</button></div>
+  return streakCard()+`<div class="head"><h2 class="title">Workouts</h2><button class="link blue" data-a="edit">${edit?"Done":"Edit split"}</button></div>
   <p class="meta">${edit?"Drag ≡ to reorder. Rename or delete a workout, or add a new one.":"Choose a workout to see its exercises."}</p>
   <div class="card">${rows}</div>${errp()}
   ${edit?`<div class="row"><label>New workout<input id="nt" type="text" maxlength="24" autocomplete="off" placeholder="e.g. Upper, Arms, Full body"></label><button class="primary" data-a="nt">Add workout</button></div>`:""}`;
@@ -217,20 +217,16 @@ function tplView(){
 function exView(){
   const e=S.sel,inf=info(e),pm=prMap();
   const ts=S.sets.map((s,i)=>({...s,i})).filter(s=>s.d===today&&s.e===e);
-  const rows=ts.map((s,n)=>`<div class="set"><b>Set ${n+1}: ${s.r} × ${wtx(s)}${(pm[s.i]||[]).map(f=>`<span class="pr">${f}</span>`).join("")}</b><span class="v">${fmt(loadOf(s)*s.r)} kg</span><button class="link" data-a="del" data-v="${s.i}" aria-label="Remove set ${n+1}">Remove</button></div>`).join("");
   return `<div class="head"><button class="link blue" data-a="nav" data-v="tpl">‹ ${S.cur}</button></div>
   <h2 class="title">${e}${tagc(e)}</h2>
-  <p class="last">${inf.txt}</p>
-  ${isBW(e)?`<p class="bwnote">${bwOn(today)?`Counts ${Math.round(bwShare(e)*100)}% of your body weight (${bwOn(today)} kg)${isAssist(e)?" minus the assistance":" plus any added weight"}.`:`Log your body weight in Progress → Body weight so this exercise counts towards your volume.`}</p>`:""}
-  ${hintHTML(e)}
+  ${exSummary(e)}
   <div class="steps">
     <div class="stp"><span class="stl">${isBW(e)?(isAssist(e)?"Assistance (kg)":"Added weight (kg)"):"Weight (kg)"}</span><div class="stc"><button class="sb" data-a="stp" data-v="w:-2.5" aria-label="Weight minus 2.5">−</button><input id="w" type="number" inputmode="decimal" min="0" step="0.5" value="${inf.w}" aria-label="Weight in kg"><button class="sb" data-a="stp" data-v="w:2.5" aria-label="Weight plus 2.5">+</button></div></div>
     <div class="stp"><span class="stl">Reps</span><div class="stc"><button class="sb" data-a="stp" data-v="r:-1" aria-label="One less rep">−</button><input id="r" type="number" inputmode="numeric" min="1" step="1" value="${inf.r}" aria-label="Reps"><button class="sb" data-a="stp" data-v="r:1" aria-label="One more rep">+</button></div></div>
   </div>
-  ${bestHTML(e)}
+  <p class="bcmp"><em id="bestcmp"></em></p>
   <button class="primary wide" data-a="add">Add set</button>${errp()}
-  <div class="total"><span class="num">${fmt(vol(ts))}</span><span>kg volume today</span></div>
-  ${rows?`<div class="card">${rows}</div>`:`<p class="empty">No sets yet today. Set the weight and reps, then tap Add set.</p>`}
+  ${setChips(ts,pm)}
   ${(()=>{const L=S.tp[S.cur]||[],i=L.indexOf(e),pv=L[i-1],nx=L[i+1];return i<0?"":`<div class="exnav">${pv?`<button class="chip" data-a="open" data-v="${pv}">‹ ${pv}</button>`:`<span></span>`}${nx?`<button class="chip next" data-a="open" data-v="${nx}">Next: ${nx} ›</button>`:`<button class="chip next" data-a="nav" data-v="tpl">Finish ✓</button>`}</div>`})()}`;
 }
 
@@ -300,8 +296,8 @@ function volView(){
   const name=S.pg==="All"?"All muscles":S.pg;
   return `<div class="tpls" role="group" aria-label="Period">${per}</div>
   <div class="card"><div class="head"><h2>${name}</h2><span class="delta">${trend}</span></div>
-  <p class="meta">Volume per ${u}: ${fmt(ser.reduce((a,b)=>a+b,0))} kg in this range.</p>
-  <div class="chart" role="img" aria-label="${PER[S.pr]} volume for ${name}">${bars}</div><div class="lbls${S.pr==="d"?" sm":""}">${lbls}</div>
+  <p class="meta">Total lifted per ${u}: ${fmt(ser.reduce((a,b)=>a+b,0))} kg in this range.</p>
+  <div class="chart" role="img" aria-label="${PER[S.pr]} total lifted for ${name}">${bars}</div><div class="lbls${S.pr==="d"?" sm":""}">${lbls}</div>
   <p class="key">The green bar is the current ${u}.</p></div>
   <div class="card"><div class="head"><h2>By muscle group</h2></div>
   <button class="grow" data-a="pg" data-v="All" aria-pressed="${S.pg==="All"}"><span>All muscles</span><span class="gb"><i style="width:100%"></i></span><span class="v">${fmt(all)} kg</span></button>${rows}
@@ -363,7 +359,7 @@ function paintTop(){
   const nm=S.prof.name;
   const P=progressData(),chip=`<button class="rchip" data-rank style="--rc:${P.rank.c}" aria-label="Rank ${P.label}, ${fmt(P.xp)} XP. Show achievements">${rankBadge(P.rank,16)}${P.label}</button>`;
   topTxt.innerHTML=nm?`<span class="hello">Hello ${chip}</span><h1>${esc(nm)}!</h1>`:`<span class="hello">Welcome to ${chip}</span><h1>Iron Log</h1>`;
-  mav.innerHTML=avatarHTML();
+  mav.innerHTML=avatarHTML();menu.classList.toggle("due",bkDue());
 }
 /* daily volume goal: your own setting, else the typical recent workout, rounded up to 500 kg */
 function dailyGoal(){
@@ -415,8 +411,8 @@ function progressData(){
   const r=RANKS[ri],nx=RANKS[ri+1];
   let div="",lo=r.x,hi=nx?nx.x:r.x;
   if(nx){const span=(nx.x-r.x)/3,k=Math.min(2,Math.floor((xp-r.x)/span));div=["III","II","I"][k];lo=r.x+span*k;hi=r.x+span*(k+1)}
-  const label=r.n+(div?" "+div:""),toNext=nx?Math.ceil(hi-xp):0,pct=nx?Math.min(100,(xp-lo)/(hi-lo)*100):100;
-  const nextLabel=!nx?"":div==="I"?nx.n+" III":r.n+" "+(div==="III"?"II":"I");
+  const DS={III:"★",II:"★★",I:"★★★"},label=r.n+(div?" "+DS[div]:""),toNext=nx?Math.ceil(hi-xp):0,pct=nx?Math.min(100,(xp-lo)/(hi-lo)*100):100;
+  const nextLabel=!nx?"":div==="I"?nx.n+" ★":r.n+" "+(div==="III"?"★★":"★★★");
   const val={fire:st.best,week:pw,kg,pr:prs,days,ex,back:st.comebacks};
   const ach=ACH.map(a=>{const v=val[a.id],tier=a.t.filter(t=>v>=t).length,goal=a.t[Math.min(tier,a.t.length-1)];return {...a,v,tier,goal,max:tier>=a.t.length}});
   return {xp,parts,ri,rank:r,div,label,toNext,pct,nextLabel,ach,st};
@@ -534,6 +530,15 @@ addEl.addEventListener("input",ev=>onInput(ev));
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&addOpen){addOpen=false;qv="";render()}});
 
 let pendingUnlock=null;
+/* small banner under the top bar (instead of a full-screen popup); tap it for details */
+const bannerEl=document.createElement("button");bannerEl.id="banner";bannerEl.className="banner";bannerEl.setAttribute("role","status");document.body.appendChild(bannerEl);
+let bannerT=0,bannerAct=null;
+function banner(html,act,kind){
+  bannerEl.innerHTML=`<span>${html}</span><i aria-hidden="true">›</i>`;bannerEl.className="banner show "+(kind||"");bannerAct=act;
+  if(NATIVE)nat("haptic","success").catch(()=>{});
+  clearTimeout(bannerT);bannerT=setTimeout(()=>{bannerEl.className="banner"},6000);
+}
+bannerEl.addEventListener("click",()=>{tick(600);bannerEl.className="banner";clearTimeout(bannerT);if(bannerAct)bannerAct()});
 function unlockHTML(u){
   const P=progressData();
   const items=u.ach.map(a=>`<div class="urow"><span class="aic m${a.tier}">${achIcon(a)}</span><span><b>${a.n}</b><small>${a.d}</small></span><span class="stars">${stars(a.tier)}</span></div>`).join("");
@@ -550,29 +555,23 @@ function unlockHTML(u){
     <button class="link blue skmore" data-sk="close">Continue</button></div>`;
 }
 /* compare with what the user has already seen; queue a celebration for anything new */
+/* division of a saved rank label: "Gold ★★" (new) or "Gold II" (older saves) */
+const divIdx=l=>{const m=(l||"").split(" ")[1]||"";return m.includes("★")?m.length-1:["III","II","I"].indexOf(m)};
 function checkUnlocks(){
   const P=progressData(),cur={rank:P.label,ri:P.ri,t:Object.fromEntries(P.ach.map(a=>[a.id,a.tier]))};
   const old=S.set.ach;
   if(!old){S.set.ach=cur;save();const got=P.ach.filter(a=>a.tier);return got.length?{first:true,rank:false,ach:got}:null}
-  const newAch=P.ach.filter(a=>a.tier>((old.t||{})[a.id]||0)),rankUp=P.label!==old.rank&&(P.ri>old.ri||(P.ri===old.ri&&["III","II","I"].indexOf(P.div)>["III","II","I"].indexOf(old.rank.split(" ")[1]||"")));
+  const newAch=P.ach.filter(a=>a.tier>((old.t||{})[a.id]||0)),rankUp=P.label!==old.rank&&(P.ri>old.ri||(P.ri===old.ri&&["III","II","I"].indexOf(P.div)>divIdx(old.rank)));
   S.set.ach=cur;save();
   return newAch.length||rankUp?{first:false,rank:rankUp,ach:newAch}:null;
 }
-function streakWarn(st){
-  const recent=k=>k&&k>=wkKey(today);
-  if(st.risk)return `<div class="swarn bad" role="alert"><b>Train today or your streak resets.</b> You already used this week’s freeze on ${DNAME[wdi(st.lastFrz)]}.</div>`;
-  if(st.frozenNow&&recent(st.lastFrz))return `<div class="swarn frz" role="status"><b>❄️ Streak frozen.</b> You missed ${DNAME[wdi(st.lastFrz)]}. Miss another training day this week and it resets to 0.</div>`;
-  if(!st.n&&recent(st.lastBrk))return `<div class="swarn bad" role="status"><b>Streak reset.</b> You missed ${DNAME[wdi(st.lastBrk)]} with no freeze left. Log a set to start again.</div>`;
-  return "";
-}
 function streakCard(){
   const st=streakData(),{n,done}=st,tv=vol(S.sets.filter(s=>s.d===today)),goal=dailyGoal(),pct=Math.min(100,tv/goal*100);
-  const days=weekRow(st,false);
-  return `<button class="swg" data-a="streak" aria-label="${n} day workout streak. ${fmt(tv)} of ${fmt(goal)} kg today. Show streak details">
-    <span class="swl${n?" lit":""}${done?" done":""}">${flameIco(n>0,58)}<b>${n} day${n===1?"":"s"}</b><small>Workout streak</small></span>
-    <span class="swr"><span class="swn"><b>${fmt(tv)}</b><small>/ ${fmt(goal)} kg</small></span>
-      <span class="swbar${pct>=100?" full":""}"><i style="width:${Math.max(pct,tv?4:0)}%"></i></span>
-      <span class="swk">${days}</span></span></button>${streakWarn(st)}`;
+  const risk=st.risk?`<span class="sbrisk">Train today or your streak resets</span>`:"";
+  return `<button class="sbar2${done?" done":""}" data-a="streak" aria-label="${n} day workout streak. ${fmt(tv)} of ${fmt(goal)} kg lifted today. Show streak details">
+    <span class="sbf${n?" lit":""}">${flameIco(n>0,26)}<b>${n}</b><small>day${n===1?"":"s"}</small></span>
+    <span class="sbmid"><span class="swk">${weekRow(st,false)}</span><span class="sbbar"><i style="width:${Math.max(pct,tv?3:0)}%"></i></span></span>
+    <span class="sbkg"><b>${short(tv)}</b><small>/ ${short(goal)} kg</small></span>${risk}</button>`;
 }
 function streakBox(){
   const {n,gap,done,have}=streakData();
@@ -617,16 +616,16 @@ function pDetail(st){
   const e1=Math.max(...latest.sets.map(s=>loadOf(s)*(1+s.r/30)));
   const bars=shown.map(x=>`<div class="bar${x.vol>=bm?" ok":""}"><i style="height:${x.vol/scale*100}%"></i></div>`).join("");
   const lbls=shown.map(x=>`<span>${dl(x.d)}<br>${fmt(x.vol)}</span>`).join("");
-  const line=bm?`<div class="bm" style="bottom:${bm/scale*100}%"><span class="bml">Benchmark ${fmt(bm)} kg</span></div>`:"";
+  const line=bm?`<div class="bm" style="bottom:${bm/scale*100}%"><span class="bml">${cfg.t==="target"?"Target":cfg.t==="best"?"Your best":"First session"} ${fmt(bm)} kg</span></div>`:"";
   const sel=t=>cfg.t===t?" selected":"";
   return `<div class="pdet">
       ${st.stalled?`<p class="stall">⚠️ <b>Stalled:</b> your last 3 sessions didn’t beat your best weight, volume or reps. Try one more rep per set, a different rep range, or a lighter deload week.</p>`:""}
       <p class="meta">Latest session ${fmt(latest.vol)} kg vs ${lab} ${fmt(bm)} kg. Estimated 1RM ${fmt(e1)} kg. ${ses.length} session${ses.length>1?"s":""} logged.</p>
-      <div class="chart" role="img" aria-label="Volume per session for ${e}, dashed line is the benchmark">${bars}${line}</div>
+      <div class="chart" role="img" aria-label="Total lifted per session for ${e}, dashed line is what you compare with">${bars}${line}</div>
       <div class="lbls">${lbls}</div>
-      <p class="key">Bars show kg volume per session. Green bars meet the benchmark. Dashed line is the benchmark.</p>
+      <p class="key">Each bar is one session’s total lifted. Green bars beat the dashed line.</p>
       <div class="cfg">
-        <label>Benchmark<select data-bm="${e}"><option value="base"${sel("base")}>Baseline (first session)</option><option value="best"${sel("best")}>Best previous session</option><option value="target"${sel("target")}>Target volume</option></select></label>
+        <label>Compare with<select data-bm="${e}"><option value="base"${sel("base")}>Your first session</option><option value="best"${sel("best")}>Your best session</option><option value="target"${sel("target")}>A target (kg)</option></select></label>
         ${cfg.t==="target"?`<label>Target (kg)<input type="number" inputmode="numeric" min="0" data-bmv="${e}" value="${cfg.v||""}"></label>`:""}
       </div></div>`;
 }
@@ -655,11 +654,11 @@ function progRows(){
   }).join("");
   const fl=[q?`“${esc(pq.trim())}”`:"",mf!=="All"?mf:"",eq!=="All"?EQN[eq]:""].filter(Boolean).join(" · ");
   const sum=(q||filt)?`<p class="meta psum">${stats.length} result${stats.length===1?"":"s"} for ${fl}${none.length?` · ${none.length} not logged yet`:""}${filt?` · <button class="link blue pclr" data-a="pfclr">Clear filters</button>`:""}</p>`
-    :stats.length?`<p class="meta psum"><span class="up">${above} above</span> · <span class="down">${below} below</span> benchmark${nst?` · <span class="stl">${nst} stalled</span>`:""}${none.length?` · ${none.length} not logged`:""}</p>`:"";
+    :stats.length?`<p class="meta psum"><span class="up">${above} improving</span> · <span class="down">${below} behind</span>${nst?` · <span class="stl">${nst} stalled</span>`:""}${none.length?` · ${none.length} not logged`:""}</p>`:"";
   const rest=none.length?`<details class="pnone"${q||filt?" open":""}><summary>Not logged yet (${none.length})</summary><p class="v">${none.join(", ")}</p></details>`:"";
   const empty=(q||filt)?`<p class="empty">No logged exercise matches ${fl}.</p>`:`<p class="empty">Log a set to start tracking your exercises.</p>`;
   return `${sum}${rows||(none.length&&(q||filt)?"":empty)}${rest}
-  ${stats.length?`<p class="key">Tap an exercise to see its chart and benchmark.</p>`:""}`;
+  ${stats.length?`<p class="key">Tap an exercise to see its chart.</p>`:""}`;
 }
 function progCards(){
   const sel=(k,cur,opts,label)=>`<label class="psel"><span>${label}</span><select data-sel="${k}" aria-label="${label}">${opts.map(([v,l])=>`<option value="${v}"${v===cur?" selected":""}>${l}</option>`).join("")}</select></label>`;
@@ -674,9 +673,18 @@ function progCards(){
 
 /* Progress is split into three tabs so each part gets the whole screen; swipe left/right to switch */
 const PTABS=[["mus","Muscle groups"],["ex","Exercises"],["bw","Body weight"]];
+/* Progress: one-glance summary of this week (Monday to today) vs the same days last week */
+function weekSummary(){
+  const mon=wkKey(today),days=Math.round((dnum(today)-dnum(mon))/864e5),lmon=ymd(new Date(dnum(mon)-7*864e5)),lend=ymd(new Date(dnum(mon)-7*864e5+days*864e5));
+  const pm=prMap(),wk=S.sets.map((s,i)=>({s,i})).filter(x=>x.s.d>=mon&&x.s.d<=today),lw=S.sets.filter(s=>s.d>=lmon&&s.d<=lend);
+  const kg=vol(wk.map(x=>x.s)),lkg=vol(lw),wd=new Set(wk.map(x=>x.s.d)).size,prs=wk.filter(x=>pm[x.i]).length;
+  const chg=lkg>0?Math.round((kg-lkg)/lkg*100):null;
+  return `<div class="wsum"><div class="wsh"><b>This week</b>${chg===null?"":`<span class="${chg>=0?"up":"down"}">${chg>=0?"▲":"▼"} ${Math.abs(chg)}% vs last week</span>`}</div>
+  <div class="wsg"><div><b>${wd}</b><span>workout${wd===1?"":"s"}</span></div><div><b>${short(kg)}</b><span>kg lifted</span></div><div><b>${prs}</b><span>PR${prs===1?"":"s"}</span></div></div></div>`;
+}
 function progView(){
   const bar=`<div class="ptabs" role="tablist" aria-label="Progress">${PTABS.map(([k,l])=>`<button class="ptab" role="tab" data-a="ptab" data-v="${k}" aria-selected="${S.ptab===k}">${l}</button>`).join("")}</div>`;
-  return bar+`<div class="ppane">${S.ptab==="ex"?progCards():S.ptab==="bw"?bwCard():volView()}</div>`;
+  return weekSummary()+bar+`<div class="ppane">${S.ptab==="ex"?progCards():S.ptab==="bw"?bwCard():volView()}</div>`;
 }
 
 /* profile icons: line drawings in the same style as the Settings icons */
@@ -710,6 +718,13 @@ function toast(t){
   if(!e){e=document.createElement("div");e.id="toast";e.setAttribute("role","status");document.body.appendChild(e)}
   e.textContent=t;e.className="toast show";
   clearTimeout(toastT);toastT=setTimeout(()=>{e.className="toast"},3200);
+}
+/* a message with an Undo button (shown for 5 seconds) */
+function undoToast(t,undo){
+  toast(t);const e=$("#toast"),b=document.createElement("button");
+  b.textContent="Undo";b.className="tundo";b.onclick=()=>{tick(600);e.className="toast";undo()};
+  e.appendChild(b);e.className="toast show act";
+  clearTimeout(toastT);toastT=setTimeout(()=>{e.className="toast"},5000);
 }
 function tick(f){
   const st=S.set||{};
@@ -822,13 +837,13 @@ function setView(){
       ${ents?`<div class="lbl">Entries</div>${ents}`:""}</div>`],
     security:[NATIVE?"Face ID lock":"Passkey lock",`<div class="card"><div class="srow"><div><b>${NATIVE?"Face ID lock":"Passkey lock"}</b><br><span class="v">Ask for Face ID, Touch ID or your device passcode when the app opens. Works on this device only.</span></div><button class="sw" role="switch" aria-checked="${pkOn()}" aria-label="Passkey lock" data-a="${pkOn()?"pkoff":"pkon"}"><i></i></button></div>${pkOk()?"":`<p class="key">Passkeys aren’t supported in this browser view.</p>`}</div>`],
     remind:["Notifications",`<div class="card">${NATIVE?sw("remind","Streak reminder","A notification on training days when you haven’t trained yet.")+(st.remind?`<div class="tpls" role="group" aria-label="Reminder time">${[17,18,19,20,21].map(h=>`<button class="chip" data-a="rhour" data-v="${h}" aria-pressed="${(+st.rhour||19)===h}">${h-12} pm</button>`).join("")}</div>`:""):`<p class="meta">Streak reminders work in the Iron Log iPhone app.</p>`}</div>`],
-    backup:["Backup",`<div class="card"><p class="meta">Your data is stored on this device. Export a backup file to keep it safe or move it to another phone.</p>${rcCard}
+    backup:["Backup",`<div class="card">${bkDue()?`<div class="warn"><b>Time for a backup</b><p class="meta">Last backup: ${S.set.lastBk?Math.floor((Date.now()-S.set.lastBk)/864e5)+" days ago":"never"}.</p><button class="link" data-a="bklater">Remind me in 3 days</button></div>`:""}<p class="meta">Your data is stored on this device. Export a backup file to keep it safe or move it to another phone.</p>${rcCard}
       <div class="btns"><button class="chip" data-a="export">Export backup</button><label class="chip filechip">Import backup<input id="rf" type="file" accept=".json,application/json" hidden></label></div>
       <p class="key">${st.lastBk?"Last backup file: "+stamp(st.lastBk)+".":"No backup file yet."}${stored===true?" Storage is protected from automatic clearing.":stored===false?" Export a backup now and then, since the browser can clear stored data.":""}</p></div>`],
     theme:["Theme",`<div class="card"><div class="tpls" role="group" aria-label="Theme">${[["light","Light"],["dark","Dark"],["system","System"]].map(([k,l])=>`<button class="chip" data-a="theme" data-v="${k}" aria-pressed="${(st.theme||"light")===k}">${l}</button>`).join("")}</div></div>`],
-    vgoal:["Daily volume goal",`<div class="card"><label class="glabel" style="margin-top:0">Daily volume goal (kg)<input data-pf="goal" type="number" inputmode="numeric" min="0" step="500" value="${p.goal||""}" placeholder="Auto: ${fmt(dailyGoal())}"></label><p class="key">Leave empty to use your typical recent workout.</p></div>`],
+    vgoal:["Daily lifting goal",`<div class="card"><label class="glabel" style="margin-top:0">Daily lifting goal (kg)<input data-pf="goal" type="number" inputmode="numeric" min="0" step="500" value="${p.goal||""}" placeholder="Auto: ${fmt(dailyGoal())}"></label><p class="key">Leave empty to use your typical recent workout.</p></div>`],
     rest:["Rest timer",`<div class="card"><p class="meta">Starts after every set you add.</p><div class="tpls" role="group" aria-label="Rest time">${[[0,"Off"],[60,"1:00"],[90,"1:30"],[120,"2:00"],[180,"3:00"]].map(([k,l])=>`<button class="chip" data-a="rest" data-v="${k}" aria-pressed="${(+st.rest||0)===k}">${l}</button>`).join("")}</div></div>`],
-    bwvol:["Body weight in volume",`<div class="card">${sw("bwvol","Count body weight","Push-ups, pull-ups, dips and other bodyweight exercises count part of your body weight (from Progress → Body weight) plus any added weight. Planks, hangs and jumps never count.")}</div>`],
+    bwvol:["Body weight in totals",`<div class="card">${sw("bwvol","Count body weight","Push-ups, pull-ups, dips and other bodyweight exercises count part of your body weight (from Progress → Body weight) plus any added weight. Planks, hangs and jumps never count.")}</div>`],
     feedback:["Haptics & sounds",`<div class="card">${sw("haptic","Haptics","A small tap when you press buttons and tabs.")}${sw("sound","Click sounds","A soft click. Silent mode mutes it on iPhone.")}</div>`],
     install:["Install the app",`<div class="card"><p class="meta">In Safari, tap Share, then Add to Home Screen, to use Iron Log like a normal app, even offline.</p></div>`],
     data:["Data",`<div class="card">
@@ -846,8 +861,8 @@ function setView(){
   return `<div class="head"><h2 class="title">Settings</h2><button class="link blue" data-a="close">Done</button></div>
   <button class="mprof" data-a="dpage" data-v="profile"><span class="avatar">${avatarHTML()}</span><span class="mpt"><b>${p.name?esc(p.name):"Add your name"}</b><span>${P.label} · ${P.st.n}-day streak</span></span><span class="mar">${SI.arrow}</span></button>
   ${G("Account",R("profile","user","Manage profile")+R("meas","ruler","Body measurements",S.meas.length?S.meas.length+(S.meas.length===1?" entry":" entries"):"")+R("goal","target","Weight goal",goal?goal+" kg":"Not set","pgoal")+R("security","lock",NATIVE?"Face ID lock":"Passkey lock",pkOn()?"On":"Off")+R("remind","bell","Notifications",NATIVE?(st.remind?`${hr-12} pm`:"Off"):""))}
-  ${G("Preferences",R("theme","theme","Theme",{light:"Light",dark:"Dark",system:"System"}[st.theme||"light"])+R("rest","timer","Rest timer",restV)+R("vgoal","flag","Daily volume goal",p.goal?fmt(p.goal)+" kg":"Auto")+R("feedback","wave","Haptics & sounds",st.haptic?"On":"Off")+R("bwvol","scale","Body weight in volume",st.bwvol===false?"Off":"On"))}
-  ${G("Data",R("backup","cloud","Backup",st.lastBk?dl(ymd(new Date(st.lastBk))):"Never")+(standalone?"":R("install","phone","Install the app"))+R("data","db","Sample & reset data"))}`;
+  ${G("Preferences",R("theme","theme","Theme",{light:"Light",dark:"Dark",system:"System"}[st.theme||"light"])+R("rest","timer","Rest timer",restV)+R("vgoal","flag","Daily lifting goal",p.goal?fmt(p.goal)+" kg":"Auto")+R("feedback","wave","Haptics & sounds",st.haptic?"On":"Off")+R("bwvol","scale","Body weight in totals",st.bwvol===false?"Off":"On"))}
+  ${G("Data",R("backup","cloud","Backup",bkDue()?'<span class="mdue">Due</span>':st.lastBk?dl(ymd(new Date(st.lastBk))):"Never")+(standalone?"":R("install","phone","Install the app"))+R("data","db","Sample & reset data"))}`;
 }
 /* line icons for the Settings menu (24×24, drawn with the current text colour) */
 const _si=d=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -951,7 +966,7 @@ const onClick=ev=>{
   else if(a==="dback"){dpage="";rc=null;rsOpen=false;drawer.scrollTop=0}
   else if(a==="nav"){S.nav=v;edit=false;qv="";window.scrollTo(0,0)}
   else if(a==="opentpl"){S.cur=v;S.nav="tpl";S.mf="All";S.eq="All";qv="";window.scrollTo(0,0)}
-  else if(a==="open"){S.sel=v;S.nav="ex";window.scrollTo(0,0)}
+  else if(a==="open"){S.sel=v;S.nav="ex";selSet=-1;esumOpen=false;window.scrollTo(0,0)}
   else if(a==="edit")edit=!edit;
   else if(a==="mf")S.mf=v;
   else if(a==="eq")S.eq=v;
@@ -972,7 +987,9 @@ const onClick=ev=>{
     else if(Object.keys(S.tp).some(k=>k.toLowerCase()===n.toLowerCase()))msg="That workout already exists.";
     else S.tp[n]=[];
   }
-  else if(a==="del")S.sets.splice(+v,1);
+  else if(a==="del"){const i=+v,[gone]=S.sets.splice(i,1);selSet=-1;if(gone)undoToast("Set deleted",()=>{S.sets.splice(Math.min(i,S.sets.length),0,gone);save();render()})}
+  else if(a==="ssel")selSet=selSet===+v?-1:+v;
+  else if(a==="esum")esumOpen=!esumOpen;
   else if(a==="pex")pOpen=pOpen===v?"":v;
   else if(a==="psort")S.ps=v;
   else if(a==="ptab"){S.ptab=v;window.scrollTo(0,0)}
@@ -1302,9 +1319,11 @@ function checkAlerts(){
   if(locked||sheetOpen)return;
   const st=streakData(),wk=wkKey(today),seen=S.set.seenEvt||"";
   const evt=[st.lastFrz,st.lastBrk].filter(k=>k&&k>=wk&&k>seen).sort().pop();
-  if(evt){S.set.seenEvt=evt;save();setTimeout(()=>{if(!sheetOpen)openSheet(evt===st.lastBrk?"brk":"frz")},400);return}
+  if(evt){S.set.seenEvt=evt;save();const brk=evt===st.lastBrk;
+    banner(brk?`<b>Streak reset.</b> You missed ${DNAME[wdi(evt)]} after this week’s freeze.`:`<b>❄️ Streak frozen.</b> You missed ${DNAME[wdi(evt)]}; your streak is safe this time.`,()=>openSheet(brk?"brk":"frz"),brk?"bad":"frz");return}
   const u=pendingUnlock||checkUnlocks();pendingUnlock=null;
-  if(u)setTimeout(()=>{if(!sheetOpen)openSheet({unlock:u});else pendingUnlock=u},400);
+  if(u){const P=progressData(),n=u.ach.length;
+    banner(u.rank?`<b>🏅 Rank up!</b> You’re now ${P.label}.`:u.first?`<b>🏅 ${n} achievement${n===1?"":"s"} unlocked</b> from your past workouts.`:`<b>🏅 ${u.ach.map(a=>a.n).join(", ")}</b> ${n===1?"tier":"tiers"} unlocked.`,()=>openSheet({unlock:u}),"win")}
 }
 render=function(){
   _render();
@@ -1314,13 +1333,8 @@ render=function(){
   checkAlerts();
 };
 
-/* ---------- Backup reminder (Workouts tab): weekly nudge once you have real data ---------- */
-function bkCard(){
-  const L=S.set.lastBk||0,now=Date.now();
-  if(S.sets.length<10||now-L<7*864e5||(S.set.bkSnooze||0)>now)return "";
-  const ago=L?Math.floor((now-L)/864e5)+" days ago":"never";
-  return `<div class="bkc"><div><b>Back up your workouts</b><span>Last backup: ${ago}. Your data is stored only on this ${NATIVE?"phone":"device"}.</span></div><div class="btns"><button class="chip next" data-a="export">Back up now</button><button class="chip" data-a="bklater">Later</button></div></div>`;
-}
+/* ---------- Backup reminder: a dot on the profile button and on Settings → Backup once a week ---------- */
+const bkDue=()=>S.sets.length>=10&&Date.now()-(S.set.lastBk||0)>=7*864e5&&(S.set.bkSnooze||0)<=Date.now();
 
 /* ---------- Progression hint: double progression. Add reps until every set at your top weight
    reaches the top of the range (8 for heavy sets, 12 for lighter ones), then add weight. ---------- */
@@ -1340,10 +1354,23 @@ function bestSets(e){
   const last=top(prev[prev.length-1].sets),all=top(prev.flatMap(x=>x.sets));
   return {last,all};
 }
-function bestHTML(e){
-  const b=bestSets(e);if(!b)return "";
-  const same=e1rm(b.all)<=e1rm(b.last)+1e-9;
-  return `<div class="lbest"><span>Last best <b>${b.last.r} × ${wtx(b.last)}</b> · ${dl(b.last.d)}${same?"":` <i>· PR ${b.all.r} × ${wtx(b.all)}</i>`}</span><em id="bestcmp"></em></div>`;
+/* one tappable summary line instead of four separate notes; details open underneath */
+let esumOpen=false,selSet=-1;
+function exSummary(e){
+  const b=bestSets(e),h=nextHint(e),prev=sessions(e).filter(x=>x.d!==today),last=prev[prev.length-1];
+  const tgt=h?(isBW(e)?wtx({e,w:h.w})+" × "+h.r:h.w?h.w+" kg × "+h.r:h.r+" reps"):"";
+  const head=b?`Last <b>${b.last.r} × ${wtx(b.last)}</b>${tgt?` · 🎯 <b>${tgt}</b>`:""}`:"First time: pick a weight you can lift 8–12 times";
+  const bw=isBW(e)?(bwOn(today)?`Counts ${Math.round(bwShare(e)*100)}% of your body weight (${bwOn(today)} kg)${isAssist(e)?" minus the assistance":" plus any added weight"}.`:"Log your body weight in Progress → Body weight so this exercise counts in your totals."):"";
+  const det=esumOpen?`<div class="edet">${last?`<p><b>Last session</b> · ${dl(last.d)}<br>${last.sets.map(s=>s.r+" × "+wtx(s)).join(", ")}</p>`:""}${b&&e1rm(b.all)>e1rm(b.last)+1e-9?`<p><b>Best ever</b> · ${b.all.r} × ${wtx(b.all)} (${dl(b.all.d)})</p>`:""}${h?`<p><b>🎯 Today’s target</b> · ${h.why}</p>`:""}${bw?`<p>${bw}</p>`:""}</div>`:"";
+  return `<div class="esum"><button class="esumt" data-a="esum" aria-expanded="${esumOpen}"><span>${head}</span><i aria-hidden="true">${esumOpen?"⌄":"›"}</i></button>${h?`<button class="chip sm" data-a="hint" data-v="${h.w}:${h.r}">Use</button>`:""}</div>${det}${!b&&bw&&!esumOpen?`<p class="bwnote">${bw}</p>`:""}`;
+}
+/* today's sets as small chips; tap one to see it and delete it (with Undo) */
+function setChips(ts,pm){
+  if(!ts.length)return `<p class="empty">No sets yet. Set the weight and reps, then tap Add set.</p>`;
+  const sel=ts.find(s=>s.i===selSet);
+  const chips=ts.map((s,n)=>{const pr=(pm[s.i]||[]).length;return `<button class="schip${pr?" pr":""}${s.i===selSet?" sel":""}" data-a="ssel" data-v="${s.i}" aria-pressed="${s.i===selSet}" aria-label="Set ${n+1}: ${s.r} reps, ${wtx(s)}${pr?", personal record":""}">${pr?"★ ":""}${wtx(s).replace(" kg","")} × ${s.r}</button>`}).join("");
+  return `<div class="card sets"><div class="sethead"><b>${fmt(vol(ts))} kg</b> lifted today · ${ts.length} set${ts.length===1?"":"s"}</div><div class="schips">${chips}</div>
+  ${sel?`<div class="sact"><span>Set ${ts.indexOf(sel)+1}: ${sel.r} × ${wtx(sel)} · ${fmt(loadOf(sel)*sel.r)} kg${(pm[sel.i]||[]).map(f=>` <span class="pr">${f}</span>`).join("")}</span><button class="link danger" data-a="del" data-v="${sel.i}">Delete</button></div>`:`<p class="key">Tap a set to delete it.</p>`}</div>`;
 }
 function paintBest(){
   const el=$("#bestcmp");if(!el)return;
@@ -1355,10 +1382,6 @@ function paintBest(){
   el.textContent=t[0];el.className=t[1];
 }
 
-function hintHTML(e){
-  const h=nextHint(e);if(!h)return "";
-  return `<div class="hint"><span><b>🎯 Today: ${isBW(e)?wtx({e,w:h.w})+" × "+h.r:h.w?h.w+" kg × "+h.r:h.r+" reps"}</b><small>${h.why}</small></span><button class="chip sm" data-a="hint" data-v="${h.w}:${h.r}">Use</button></div>`;
-}
 
 /* ---------- Body weight (Progress tab): daily entries, 7-day average and a long-term goal ----------
    Goal: S.prof.goalW (kg), optional S.prof.goalBy (date) and S.prof.goalStart {d,kg}, saved when the goal is set,
