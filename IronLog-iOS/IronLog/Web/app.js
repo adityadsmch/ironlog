@@ -579,14 +579,6 @@ function streakCard(){
     <button class="tile2" data-a="restset"><span class="tth">Rest<br>timer<i class="ti b">${SI.timer}</i></span><span class="tv">${+S.set.rest?mmss(+S.set.rest):"Off"}<small>${+S.set.rest?"min":""}</small></span></button></div>
   <div class="wstrip"><div class="wsh"><b>${new Date(today+"T00:00:00").toLocaleDateString("en-US",{month:"long",year:"numeric"})}</b><button class="link blue" data-a="tab" data-v="hist">History ›</button></div><div class="wds">${days}</div></div>`;
 }
-function streakBox(){
-  const {n,gap,done,have}=streakData();
-  const m=!n?"Log a workout to light your streak.":done?(n>=30?"Unstoppable. A whole month!":n>=7?"A full week and counting. Keep going!":"Nice work today. Your streak is safe."):gap>=2?"Train today to keep your streak alive!":n>=7?"You’re on fire. Today’s workout keeps it going.":"Today’s workout keeps the streak going.";
-  const now=new Date(today+"T00:00:00"),mon=new Date(now);
-  mon.setDate(now.getDate()-((now.getDay()+6)%7));
-  const dots="MTWTFSS".split("").map((l,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const k=ymd(d);return `<span class="sd${have.has(k)?" on":""}${k===today?" now":""}" title="${k}">${have.has(k)?"✓":l}</span>`}).join("");
-  return `<div class="streak" role="group" aria-label="Workout streak" title="One rest day between workouts keeps the streak going.">${mascot(n>0)}<div class="sk"><div><span class="num">${n}</span> <b>day streak</b></div><p>${m}</p><div class="wk">${dots}</div></div></div>`;
-}
 
 /* per-exercise progress: a compact sortable list; tap a row to expand its full chart */
 let pOpen="";
